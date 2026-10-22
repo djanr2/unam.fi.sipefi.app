@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import logging
 import re
 
 from django.db import IntegrityError
@@ -13,6 +14,9 @@ from sipefi_apps.formacion_complementaria.validadores.validaciones import (
     texto,
     validar_payload_base,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 class FormacionComplementariaService:
@@ -518,7 +522,32 @@ class FormacionComplementariaService:
                 usuario,
             )
         except IntegrityError as exc:
-            mensaje = str(exc).upper()
+            mensaje_original = str(exc)
+            mensaje = mensaje_original.upper()
+
+            bibliografias_apoyo = sum(
+                1 for item in bibliografias
+                if item.get("id_bibliografia_origen") is not None
+            )
+            bibliografias_manuales = sum(
+                1 for item in bibliografias
+                if item.get("id_bibliografia_origen") is None
+            )
+
+            # IMPORTANTE: no ocultar el ORA-* real en los logs. El mensaje que se
+            # devuelve al navegador sigue siendo funcional y no expone detalles de BD.
+            logger.exception(
+                "IntegrityError al guardar Formación complementaria. "
+                "id_formacion=%s, id_solicitud_apoyo=%s, bibliografias_total=%s, "
+                "bibliografias_apoyo=%s, bibliografias_manuales=%s, detalle_bd=%s",
+                id_formacion,
+                id_solicitud_apoyo,
+                len(bibliografias),
+                bibliografias_apoyo,
+                bibliografias_manuales,
+                mensaje_original,
+            )
+
             if "FC_APOYO_UK" in mensaje:
                 detalle = "La asignatura de apoyo ya fue utilizada en otra formación complementaria."
             elif "FC_NOMBRE_UK" in mensaje:
