@@ -629,7 +629,6 @@ class ConsultasBD:
             cursor.close()
 
     def reemplazar_modalidades(self, id_formacion, ids_modalidades, usuario):
-        """Reemplaza la relación en el orden indicado; llamar dentro de transaction.atomic."""
         cursor = self._cursor()
         try:
             cursor.execute(
