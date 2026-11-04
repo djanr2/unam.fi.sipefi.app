@@ -6,6 +6,7 @@ from django.db import IntegrityError
 
 from sipefi_apps.formacion_complementaria.modelo.ConsultasBD import ConsultasBD
 from sipefi_apps.formacion_complementaria.modelo.excepciones import FormacionComplementariaError
+from sipefi_apps.formacion_complementaria.servicio.nombres import construir_nombre_formacion
 from sipefi_apps.formacion_complementaria.validadores.validaciones import (
     decimal_opcional,
     entero_opcional,
@@ -120,10 +121,8 @@ class FormacionComplementariaService:
         return self.db.bibliografias_origen(id_solicitud, id_usuario, id_formacion)
 
     @staticmethod
-    def _normalizar_nombre(prefijo, nombre_apoyo):
-        prefijo = " ".join(str(prefijo).upper().split())
-        nombre = " ".join(str(nombre_apoyo).upper().split())
-        return f"{prefijo} {nombre}. FORMACIÓN COMPLEMENTARIA"
+    def _normalizar_nombre(prefijos, nombre_apoyo):
+        return construir_nombre_formacion(prefijos, nombre_apoyo)
 
     @staticmethod
     def _clave_formacion(clave_subprograma, clave_apoyo):
@@ -392,7 +391,12 @@ class FormacionComplementariaService:
         id_area_conocimiento = entero_requerido(
             generales.get("idAreaConocimiento"), "área del conocimiento", minimo=1
         )
-        id_modalidad = entero_requerido(generales.get("idModalidad"), "modalidad", minimo=1)
+        ids_modalidades = [
+            entero_requerido(valor, "modalidad", minimo=1)
+            for valor in lista(generales.get("idModalidades"), "modalidades")
+        ]
+        if not 1 <= len(ids_modalidades) <= 2 or len(set(ids_modalidades)) != len(ids_modalidades):
+            raise FormacionComplementariaError(400, "Debes seleccionar una o dos modalidades diferentes.")
 
         apoyo = self.db.asignatura_apoyo_activa(id_solicitud_apoyo, id_usuario, for_update=True)
         if not apoyo:
@@ -402,8 +406,8 @@ class FormacionComplementariaService:
             )
         subprograma = self.db.subprograma(id_subprograma)
         area_conocimiento = self.db.area_conocimiento(id_area_conocimiento)
-        modalidad = self.db.modalidad(id_modalidad)
-        if not subprograma or not area_conocimiento or not modalidad:
+        modalidades = [self.db.modalidad(id_modalidad) for id_modalidad in ids_modalidades]
+        if not subprograma or not area_conocimiento or any(m is None for m in modalidades):
             raise FormacionComplementariaError(
                 400,
                 "El subprograma, el área del conocimiento o la modalidad seleccionada ya no es válida.",
@@ -420,7 +424,7 @@ class FormacionComplementariaService:
             generales.get("tipoImparticion") or self.TIPO_IMPARTICION_SEMESTRAL
         ).strip().upper()
         if tipo_imparticion not in self.TIPOS_IMPARTICION:
-            raise FormacionComplementariaError(400, "El tipo de impartición seleccionado no es válido.")
+            raise FormacionComplementariaError(400, "El periodo seleccionado no es válido.")
 
         if tipo_imparticion == self.TIPO_IMPARTICION_INTERSEMESTRAL:
             h_pra = None
@@ -436,7 +440,9 @@ class FormacionComplementariaService:
                 raise FormacionComplementariaError(400, "Las horas semana deben ser mayores a cero.")
             h_pra_semestre = None if h_pra is None else h_pra * self.SEMANAS_SEMESTRE
 
-        nombre = self._normalizar_nombre(modalidad["prefijo_nombre"], apoyo["asignatura"])
+        nombre = self._normalizar_nombre(
+            [modalidad["prefijo_nombre"] for modalidad in modalidades], apoyo["asignatura"]
+        )
         clave = self._clave_formacion(subprograma["clave_subprograma"], apoyo["clave_asignatura"])
 
         temas = self._preparar_temas(payload["temas"])
@@ -463,7 +469,7 @@ class FormacionComplementariaService:
             "clave_asignatura_apoyo": str(apoyo["clave_asignatura"]).strip(),
             "id_subprograma": id_subprograma,
             "id_area_conocimiento": id_area_conocimiento,
-            "id_modalidad_fc": id_modalidad,
+            "id_modalidad_fc": ids_modalidades[0],  # compatibilidad con la cabecera actual
             "id_tipo_modalidad": id_tipo,
             "id_caracter_asig": id_caracter,
             "nombre_asignatura": nombre,
@@ -506,6 +512,8 @@ class FormacionComplementariaService:
                 accion = "Completada" if completar else "Modificada"
                 origen_historia = estatus_origen
 
+            # Misma transacción atómica que la cabecera y las demás relaciones.
+            self.db.reemplazar_modalidades(id_formacion, ids_modalidades, usuario)
             self.db.reemplazar_hijas(
                 id_formacion,
                 temas,

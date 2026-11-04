@@ -62,7 +62,8 @@
     };
 
     const llenarSelect = ($select, items, textoInicial, atributos = {}) => {
-        $select.empty().append(new Option(textoInicial, ""));
+        $select.empty();
+        if (!$select.prop("multiple")) $select.append(new Option(textoInicial, ""));
         items.forEach(item => {
             const option = new Option(item.nombre ?? "", item.id);
             Object.entries(atributos).forEach(([dataName, itemKey]) => {
@@ -73,12 +74,25 @@
     };
 
     const inicializarSelect2 = () => {
-        const simples = ["#fcAsignaturaApoyo", "#fcSubprograma", "#fcAreaConocimiento", "#fcModalidad"];
+        const simples = ["#fcAsignaturaApoyo", "#fcSubprograma", "#fcAreaConocimiento"];
         simples.forEach(selector => {
             const $elemento = $(selector);
             if ($elemento.hasClass("select2-hidden-accessible")) $elemento.select2("destroy");
             $elemento.select2({width: "100%", allowClear: true, placeholder: "Selecciona una opción"});
         });
+        const $modalidades = $("#fcModalidad");
+        if ($modalidades.hasClass("select2-hidden-accessible")) $modalidades.select2("destroy");
+		$modalidades.select2({
+		    width: "100%",
+		    placeholder: "Selecciona hasta dos modalidades",
+		    maximumSelectionLength: 2,
+		    closeOnSelect: false,
+		    language: {
+		        maximumSelected: function (args) {
+		            return 'Solo puedes seleccionar un máximo de 2 modalidades.';
+		        }
+		    }
+		});
         const $estrategias = $("#fcEstrategiasSelect");
         if ($estrategias.hasClass("select2-hidden-accessible")) {
             $estrategias.select2("destroy");
@@ -417,15 +431,49 @@
         recalcular();
     };
 
+    // Select2 devuelve los IDs en orden de las opciones del catálogo, NO en
+    // el orden en el que se seleccionaron. Este estado es la fuente de verdad.
+    const modalidadesSeleccionadas = () => {
+        const idsActuales = ($("#fcModalidad").val() || []).map(String).filter(Boolean);
+        const idsPrevios = estado.modalidadesSeleccionadas.map(String)
+            .filter(id => idsActuales.includes(id));
+        return [...idsPrevios, ...idsActuales.filter(id => !idsPrevios.includes(id))];
+    };
+
+    const establecerModalidadesSeleccionadas = (ids) => {
+        estado.modalidadesSeleccionadas = [...new Set((ids || []).map(String).filter(Boolean))].slice(0, 2);
+        $("#fcModalidad").val(estado.modalidadesSeleccionadas).trigger("change.select2");
+    };
+
+    const construirNombreModalidades = (prefijos, nombreApoyo) => {
+        if (!Array.isArray(prefijos) || ![1, 2].includes(prefijos.length) || prefijos.some(p => !String(p || "").trim())) {
+            return "";
+        }
+        const partes = prefijos.map(p => String(p).trim().replace(/\s+/g, " "));
+        let encabezado = partes[0];
+        if (partes.length === 2) {
+            const patron = /\s+(de la|de las|de los|del|de)$/i;
+            const conectorPrimero = partes[0].match(patron)?.[1] || "";
+            const conectorSegundo = partes[1].match(patron)?.[1] || "";
+            const raizPrimera = conectorPrimero ? partes[0].replace(patron, "") : partes[0];
+            const segundaParte = conectorSegundo ? partes[1]
+                : `${partes[1]} ${conectorPrimero || "de"}`;
+            encabezado = `${raizPrimera} y ${segundaParte}`;
+        }
+        const nombre = String(nombreApoyo || "").trim().replace(/\s+/g, " ");
+        return nombre ? `${encabezado} ${nombre}. FORMACIÓN COMPLEMENTARIA`.toUpperCase() : "";
+    };
+
     const actualizarNombreClave = () => {
         const support = $("#fcAsignaturaApoyo option:selected")[0];
-        const modality = $("#fcModalidad option:selected")[0];
         const subprogram = $("#fcSubprograma option:selected")[0];
         const supportName = support?.dataset?.name || "";
         const supportKey = support?.dataset?.key || "";
-        const prefix = modality?.dataset?.prefix || "";
+        const prefijos = modalidadesSeleccionadas().map(id =>
+            $("#fcModalidad option").filter((_, opcion) => String(opcion.value) === id)[0]?.dataset?.prefix || ""
+        );
         const subCode = subprogram?.dataset?.code || "";
-        $("#fcNombre").val(prefix && supportName ? `${prefix} ${supportName}. FORMACIÓN COMPLEMENTARIA`.toUpperCase() : "");
+        $("#fcNombre").val(construirNombreModalidades(prefijos, supportName));
         $("#fcClave").val(subCode && supportKey ? `21${String(subCode).padStart(2, "0")}${String(supportKey).padStart(4, "0")}` : "");
     };
 
@@ -481,7 +529,8 @@
         limpiarBibliografiaNuevaEditor();
         $("#fcFolio").text("Nueva solicitud");
         $("#fcEstatusBadge").attr("class", "badge bg-secondary").text("Borrador");
-        $("#fcAsignaturaApoyo, #fcSubprograma, #fcAreaConocimiento, #fcModalidad, #fcSemestre").val("").trigger("change.select2");
+        $("#fcAsignaturaApoyo, #fcSubprograma, #fcAreaConocimiento, #fcSemestre").val("").trigger("change.select2");
+        establecerModalidadesSeleccionadas([]);
         $("#fcTipoImparticion").val(TIPO_IMPARTICION_SEMESTRAL);
         $("#fcTipo").val("Práctico");
         $("#fcCaracter").val("Optativo");
@@ -521,6 +570,9 @@
         actualizarModoImparticion,
         recalcular,
         actualizarNombreClave,
+        modalidadesSeleccionadas,
+        establecerModalidadesSeleccionadas,
+        construirNombreModalidades,
         setSoloLectura,
         mostrarFormulario,
         mostrarListado,

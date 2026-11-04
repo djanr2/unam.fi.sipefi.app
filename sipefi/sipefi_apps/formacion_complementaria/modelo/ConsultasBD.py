@@ -162,7 +162,18 @@ class ConsultasBD:
                        fc.nombre_asignatura,
                        fc.clave_asignatura,
                        sub.subprograma,
-                       mod.modalidad,
+                       COALESCE(
+                           (SELECT LISTAGG(
+                                       CASE WHEN rm.orden_modalidad = 1 THEN mf.modalidad
+                                            ELSE LOWER(SUBSTR(mf.modalidad, 1, 1)) || SUBSTR(mf.modalidad, 2)
+                                       END, ' y '
+                                   ) WITHIN GROUP (ORDER BY rm.orden_modalidad)
+                              FROM SIPEFI.TD_REL_FC_MODALIDAD rm
+                              JOIN CATALOGO.TC_MODALIDAD_FC mf
+                                ON mf.id_modalidad_fc = rm.id_modalidad_fc
+                             WHERE rm.id_formacion = fc.id_formacion),
+                           mod.modalidad
+                       ) AS modalidad,
                        fc.semestre,
                        est.desc_estatus AS estatus,
                        fc.id_estatus_fc,
@@ -209,6 +220,20 @@ class ConsultasBD:
 
         cursor = self._cursor()
         try:
+            cursor.execute(
+                """
+                SELECT id_modalidad_fc
+                  FROM SIPEFI.TD_REL_FC_MODALIDAD
+                 WHERE id_formacion = :id_formacion
+                 ORDER BY orden_modalidad
+                """,
+                {"id_formacion": int(id_formacion)},
+            )
+            modalidades = [int(fila[0]) for fila in cursor.fetchall()]
+            # Registros anteriores al despliegue: cabecera mantiene el ID original.
+            cabecera["modalidades"] = modalidades or ([int(cabecera["id_modalidad_fc"])]
+                if cabecera.get("id_modalidad_fc") is not None else [])
+
             cursor.execute(
                 """
                 SELECT num_tema, tema, horas_tema
@@ -600,6 +625,33 @@ class ConsultasBD:
                 """,
                 datos,
             )
+        finally:
+            cursor.close()
+
+    def reemplazar_modalidades(self, id_formacion, ids_modalidades, usuario):
+        """Reemplaza la relación en el orden indicado; llamar dentro de transaction.atomic."""
+        cursor = self._cursor()
+        try:
+            cursor.execute(
+                "DELETE FROM SIPEFI.TD_REL_FC_MODALIDAD WHERE id_formacion = :id_formacion",
+                {"id_formacion": int(id_formacion)},
+            )
+            for orden, id_modalidad in enumerate(ids_modalidades, start=1):
+                cursor.execute(
+                    """
+                    INSERT INTO SIPEFI.TD_REL_FC_MODALIDAD (
+                        id_formacion, orden_modalidad, id_modalidad_fc, busuario, bfecha
+                    ) VALUES (
+                        :id_formacion, :orden_modalidad, :id_modalidad_fc, :usuario, SYSDATE
+                    )
+                    """,
+                    {
+                        "id_formacion": int(id_formacion),
+                        "orden_modalidad": orden,
+                        "id_modalidad_fc": int(id_modalidad),
+                        "usuario": usuario,
+                    },
+                )
         finally:
             cursor.close()
 

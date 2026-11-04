@@ -7,7 +7,18 @@ SELECT fc.ID_FORMACION,
        ac.AREA_CONOCIMIENTO,
        fc.SEMESTRE,
        fc.TIPO_IMPARTICION,
-       mfc.MODALIDAD,
+       COALESCE(
+           (SELECT LISTAGG(
+                       CASE WHEN rm.ORDEN_MODALIDAD = 1 THEN mf.MODALIDAD
+                            ELSE LOWER(SUBSTR(mf.MODALIDAD, 1, 1)) || SUBSTR(mf.MODALIDAD, 2)
+                       END, ' y '
+                   ) WITHIN GROUP (ORDER BY rm.ORDEN_MODALIDAD)
+              FROM SIPEFI.TD_REL_FC_MODALIDAD rm
+              JOIN CATALOGO.TC_MODALIDAD_FC mf
+                ON mf.ID_MODALIDAD_FC = rm.ID_MODALIDAD_FC
+             WHERE rm.ID_FORMACION = fc.ID_FORMACION),
+           mfc.MODALIDAD
+       ) AS MODALIDAD,
        tm.TIPO_MODALIDAD,
        ca.CARACTER_ASIGNATURA,
        fc.HORAS_PRACT_SEMANA,

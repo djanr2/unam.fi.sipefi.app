@@ -7,7 +7,8 @@
         pintarAsignaturas, inicializarSelect2, mostrarFormulario,
         normalizarNumero, normalizarHoraBD, renderTemas, setSoloLectura, numero,
         renderBibliografiasNuevas, limpiarBibliografiaNuevaEditor, recalcular,
-        actualizarModoImparticion, TIPO_IMPARTICION_SEMESTRAL
+        actualizarModoImparticion, TIPO_IMPARTICION_SEMESTRAL,
+        modalidadesSeleccionadas, establecerModalidadesSeleccionadas
     } = FC;
 
     const cargarBibliografias = async (idSolicitud, conservar = false) => {
@@ -57,7 +58,9 @@
             $("#fcAsignaturaApoyo").val(String(detalle.id_solicitud_apoyo)).trigger("change.select2");
             $("#fcSubprograma").val(normalizarNumero(detalle.id_subprograma)).trigger("change.select2");
             $("#fcAreaConocimiento").val(normalizarNumero(detalle.id_area_conocimiento)).trigger("change.select2");
-            $("#fcModalidad").val(normalizarNumero(detalle.id_modalidad_fc)).trigger("change.select2");
+            establecerModalidadesSeleccionadas(
+                (detalle.modalidades || [detalle.id_modalidad_fc]).map(normalizarNumero)
+            );
             $("#fcSemestre").val(normalizarNumero(detalle.semestre));
             $("#fcTipoImparticion").val(String(detalle.tipo_imparticion || TIPO_IMPARTICION_SEMESTRAL).toUpperCase());
             $("#fcTipo").val("Práctico");
@@ -110,7 +113,7 @@
             idSolicitudApoyo: numero($("#fcAsignaturaApoyo").val()),
             idSubprograma: numero($("#fcSubprograma").val()),
             idAreaConocimiento: numero($("#fcAreaConocimiento").val()),
-            idModalidad: numero($("#fcModalidad").val()),
+            idModalidades: modalidadesSeleccionadas().map(Number),
             semestre: numero($("#fcSemestre").val()),
             tipoImparticion: String($("#fcTipoImparticion").val() || TIPO_IMPARTICION_SEMESTRAL),
             horasPracticasSemana: numero($("#fcHorasPraSemana").val()),

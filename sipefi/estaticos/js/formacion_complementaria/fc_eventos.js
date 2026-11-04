@@ -12,7 +12,8 @@
         renderListado, inicializarReloj, inicializarTablas, post, ejecutar, pintarCatalogos,
         agregarOActualizarBibliografiaNueva, editarBibliografiaNueva, eliminarBibliografiaNueva,
         actualizarCamposBibliografiaNueva, limpiarBibliografiaNuevaEditor,
-        actualizarModoImparticion, tipoImparticionActual, TIPO_IMPARTICION_INTERSEMESTRAL
+        actualizarModoImparticion, tipoImparticionActual, TIPO_IMPARTICION_INTERSEMESTRAL,
+        establecerModalidadesSeleccionadas, modalidadesSeleccionadas
     } = FC;
 
     const registrarEventos = () => {
@@ -34,7 +35,32 @@
                 ocultarEspera();
             }
         });
-        $("#fcSubprograma, #fcModalidad").on("change", actualizarNombreClave);
+        $("#fcSubprograma").on("change", actualizarNombreClave);
+        $("#fcModalidad")
+            .on("select2:select", event => {
+                const id = String(event.params?.data?.id || "");
+                if (!id) return;
+                // Se mueve al final incluso si un change nativo se disparó antes.
+                estado.modalidadesSeleccionadas = modalidadesSeleccionadas().filter(actual => actual !== id);
+                estado.modalidadesSeleccionadas.push(id);
+                if (estado.modalidadesSeleccionadas.length > 2) {
+                    establecerModalidadesSeleccionadas(estado.modalidadesSeleccionadas.slice(0, 2));
+                }
+                actualizarNombreClave();
+            })
+            .on("select2:unselect", event => {
+                const id = String(event.params?.data?.id || "");
+                estado.modalidadesSeleccionadas = estado.modalidadesSeleccionadas.filter(actual => String(actual) !== id);
+                actualizarNombreClave();
+            })
+            .on("change", () => {
+                // Contempla cambios ajenos a select2:select; también elimina IDs retirados.
+                estado.modalidadesSeleccionadas = modalidadesSeleccionadas();
+                if (estado.modalidadesSeleccionadas.length > 2) {
+                    establecerModalidadesSeleccionadas(estado.modalidadesSeleccionadas.slice(0, 2));
+                }
+                actualizarNombreClave();
+            });
         const camposEnteros = "#fcHorasPraSemana, #fcHorasPraSemestre, #fcTemaHoras, #fcAnioBibliografiaNueva";
 
         $(camposEnteros).on("keydown", event => {

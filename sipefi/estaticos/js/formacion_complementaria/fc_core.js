@@ -17,6 +17,7 @@ window.FormacionComplementaria = window.FormacionComplementaria || {};
         temas: [],
         bibliografias: [],
         bibliografiasNuevas: [],
+        modalidadesSeleccionadas: [], // conserva el orden real de selección
         temaEditandoId: null,
         bibliografiaNuevaEditandoId: null,
         tablas: {},

@@ -223,19 +223,24 @@ def _dibujar_celda_info(p, x, y_top, width, etiqueta, valor, color, relleno=Fals
 def _dibujar_datos_generales(p, x, y, w_total, color, info):
     gap = 10
 
-    # Fila 1: Área del conocimiento | Semestre | Modalidad
-    ratios = (0.50, 0.14, 0.36)
+    tipo_imparticion = str(info.get("tipo_imparticion") or "SEMESTRAL").upper()
+    periodo = "Intersemestral" if tipo_imparticion == "INTERSEMESTRAL" else "Semestral"
+
+    # Fila 1: Área del conocimiento | Semestre | Modalidad | Periodo
+    # Las celdas calculan su altura para permitir dos modalidades sin cortar texto.
+    ratios = (0.28, 0.12, 0.32, 0.28)
     widths = [w_total * r for r in ratios]
-    widths[-1] -= 2 * gap
-    xs = [x, x + widths[0] + gap, x + widths[0] + widths[1] + 2 * gap]
+    widths[-1] -= 3 * gap
+    xs = [x]
+    for i in range(1, len(widths)):
+        xs.append(xs[-1] + widths[i - 1] + gap)
     alturas = [
         _dibujar_celda_info(p, xs[0], y, widths[0], "Área del conocimiento", info.get("area_conocimiento"), color, relleno=True),
         _dibujar_celda_info(p, xs[1], y, widths[1], "Semestre", _entero_visual(info.get("semestre")), color, center=True),
         _dibujar_celda_info(p, xs[2], y, widths[2], "Modalidad", info.get("modalidad"), color),
+        _dibujar_celda_info(p, xs[3], y, widths[3], "Periodo", periodo, color, center=True),
     ]
     y -= max(alturas) + 14
-
-    tipo_imparticion = str(info.get("tipo_imparticion") or "SEMESTRAL").upper()
     if tipo_imparticion == "INTERSEMESTRAL":
         # Intersemestral: no se presentan horas semana.
         ratios2 = (0.30, 0.30, 0.40)

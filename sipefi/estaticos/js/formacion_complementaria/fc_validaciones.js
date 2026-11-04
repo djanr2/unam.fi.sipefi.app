@@ -13,7 +13,9 @@
     const validarMinimoBorrador = (payload) => {
         const datos = payload.datosGenerales;
 
-        if (!datos.idSolicitudApoyo || !datos.idSubprograma || !datos.idAreaConocimiento || !datos.idModalidad) {
+        if (!datos.idSolicitudApoyo || !datos.idSubprograma || !datos.idAreaConocimiento || !Array.isArray(datos.idModalidades) ||
+            datos.idModalidades.length < 1 || datos.idModalidades.length > 2 ||
+            new Set(datos.idModalidades).size !== datos.idModalidades.length) {
             mostrarMensaje(
                 "Para crear el borrador debes seleccionar la asignatura de apoyo, el subprograma, el área del conocimiento y la modalidad.",
                 "Información necesaria"
@@ -102,12 +104,15 @@
         if (!datos.idSolicitudApoyo) registrar("Selecciona la asignatura a la que apoya.", "#fcAsignaturaApoyo", "#fcDatos");
         if (!datos.idSubprograma) registrar("Selecciona el subprograma.", "#fcSubprograma", "#fcDatos");
         if (!datos.idAreaConocimiento) registrar("Selecciona el área del conocimiento.", "#fcAreaConocimiento", "#fcDatos");
-        if (!datos.idModalidad) registrar("Selecciona la modalidad.", "#fcModalidad", "#fcDatos");
+        if (!Array.isArray(datos.idModalidades) || datos.idModalidades.length < 1 ||
+            datos.idModalidades.length > 2 || new Set(datos.idModalidades).size !== datos.idModalidades.length) {
+            registrar("Selecciona una o dos modalidades distintas.", "#fcModalidad", "#fcDatos");
+        }
         if (!datos.semestre) registrar("Selecciona el semestre.", "#fcSemestre", "#fcDatos");
 
         const tipoImparticion = String(datos.tipoImparticion || "").toUpperCase();
         if (![TIPO_IMPARTICION_SEMESTRAL, TIPO_IMPARTICION_INTERSEMESTRAL].includes(tipoImparticion)) {
-            registrar("Selecciona el tipo de impartición.", "#fcTipoImparticion", "#fcDatos");
+            registrar("Selecciona el periodo.", "#fcTipoImparticion", "#fcDatos");
         } else if (tipoImparticion === TIPO_IMPARTICION_INTERSEMESTRAL) {
             const horasTotales = leerHoraEntera("#fcHorasPraSemestre");
             if (horasTotales.vacia) {
