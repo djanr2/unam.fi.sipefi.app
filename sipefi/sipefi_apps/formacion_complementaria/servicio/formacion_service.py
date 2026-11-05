@@ -395,8 +395,8 @@ class FormacionComplementariaService:
             entero_requerido(valor, "modalidad", minimo=1)
             for valor in lista(generales.get("idModalidades"), "modalidades")
         ]
-        if not 1 <= len(ids_modalidades) <= 2 or len(set(ids_modalidades)) != len(ids_modalidades):
-            raise FormacionComplementariaError(400, "Debes seleccionar una o dos modalidades diferentes.")
+        if not 1 <= len(ids_modalidades) <= 3 or len(set(ids_modalidades)) != len(ids_modalidades):
+            raise FormacionComplementariaError(400, "Debes seleccionar de una a tres modalidades diferentes.")
 
         apoyo = self.db.asignatura_apoyo_activa(id_solicitud_apoyo, id_usuario, for_update=True)
         if not apoyo:

@@ -164,13 +164,19 @@ class ConsultasBD:
                        sub.subprograma,
                        COALESCE(
                            (SELECT LISTAGG(
-                                       CASE WHEN rm.orden_modalidad = 1 THEN mf.modalidad
-                                            ELSE LOWER(SUBSTR(mf.modalidad, 1, 1)) || SUBSTR(mf.modalidad, 2)
-                                       END, ' y '
+                                       CASE
+                                           WHEN rm.orden_modalidad = 1 THEN mf.modalidad
+                                           WHEN rm.orden_modalidad = 3 THEN ' o ' || LOWER(SUBSTR(mf.modalidad, 1, 1)) || SUBSTR(mf.modalidad, 2)
+                                           WHEN rm3.id_formacion IS NOT NULL THEN ', ' || LOWER(SUBSTR(mf.modalidad, 1, 1)) || SUBSTR(mf.modalidad, 2)
+                                           ELSE ' y ' || LOWER(SUBSTR(mf.modalidad, 1, 1)) || SUBSTR(mf.modalidad, 2)
+                                       END, ''
                                    ) WITHIN GROUP (ORDER BY rm.orden_modalidad)
                               FROM SIPEFI.TD_REL_FC_MODALIDAD rm
                               JOIN CATALOGO.TC_MODALIDAD_FC mf
                                 ON mf.id_modalidad_fc = rm.id_modalidad_fc
+                              LEFT JOIN SIPEFI.TD_REL_FC_MODALIDAD rm3
+                                ON rm3.id_formacion = rm.id_formacion
+                               AND rm3.orden_modalidad = 3
                              WHERE rm.id_formacion = fc.id_formacion),
                            mod.modalidad
                        ) AS modalidad,

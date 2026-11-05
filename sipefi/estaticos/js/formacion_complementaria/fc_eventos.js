@@ -43,8 +43,8 @@
                 // Se mueve al final incluso si un change nativo se disparó antes.
                 estado.modalidadesSeleccionadas = modalidadesSeleccionadas().filter(actual => actual !== id);
                 estado.modalidadesSeleccionadas.push(id);
-                if (estado.modalidadesSeleccionadas.length > 2) {
-                    establecerModalidadesSeleccionadas(estado.modalidadesSeleccionadas.slice(0, 2));
+                if (estado.modalidadesSeleccionadas.length > 3) {
+                    establecerModalidadesSeleccionadas(estado.modalidadesSeleccionadas.slice(0, 3));
                 }
                 actualizarNombreClave();
             })
@@ -56,8 +56,8 @@
             .on("change", () => {
                 // Contempla cambios ajenos a select2:select; también elimina IDs retirados.
                 estado.modalidadesSeleccionadas = modalidadesSeleccionadas();
-                if (estado.modalidadesSeleccionadas.length > 2) {
-                    establecerModalidadesSeleccionadas(estado.modalidadesSeleccionadas.slice(0, 2));
+                if (estado.modalidadesSeleccionadas.length > 3) {
+                    establecerModalidadesSeleccionadas(estado.modalidadesSeleccionadas.slice(0, 3));
                 }
                 actualizarNombreClave();
             });

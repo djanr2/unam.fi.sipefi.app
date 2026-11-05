@@ -8,15 +8,21 @@ SELECT fc.ID_FORMACION,
        fc.SEMESTRE,
        fc.TIPO_IMPARTICION,
        COALESCE(
-           (SELECT LISTAGG(
-                       CASE WHEN rm.ORDEN_MODALIDAD = 1 THEN mf.MODALIDAD
-                            ELSE LOWER(SUBSTR(mf.MODALIDAD, 1, 1)) || SUBSTR(mf.MODALIDAD, 2)
-                       END, ' y '
-                   ) WITHIN GROUP (ORDER BY rm.ORDEN_MODALIDAD)
-              FROM SIPEFI.TD_REL_FC_MODALIDAD rm
-              JOIN CATALOGO.TC_MODALIDAD_FC mf
-                ON mf.ID_MODALIDAD_FC = rm.ID_MODALIDAD_FC
-             WHERE rm.ID_FORMACION = fc.ID_FORMACION),
+                           (SELECT LISTAGG(
+                                       CASE
+                                           WHEN rm.ORDEN_MODALIDAD = 1 THEN mf.MODALIDAD
+                                           WHEN rm.ORDEN_MODALIDAD = 3 THEN ' o ' || LOWER(SUBSTR(mf.MODALIDAD, 1, 1)) || SUBSTR(mf.MODALIDAD, 2)
+                                           WHEN rm3.ID_FORMACION IS NOT NULL THEN ', ' || LOWER(SUBSTR(mf.MODALIDAD, 1, 1)) || SUBSTR(mf.MODALIDAD, 2)
+                                           ELSE ' y ' || LOWER(SUBSTR(mf.MODALIDAD, 1, 1)) || SUBSTR(mf.MODALIDAD, 2)
+                                       END, ''
+                                   ) WITHIN GROUP (ORDER BY rm.ORDEN_MODALIDAD)
+                              FROM SIPEFI.TD_REL_FC_MODALIDAD rm
+                              JOIN CATALOGO.TC_MODALIDAD_FC mf
+                                ON mf.ID_MODALIDAD_FC = rm.ID_MODALIDAD_FC
+                              LEFT JOIN SIPEFI.TD_REL_FC_MODALIDAD rm3
+                                ON rm3.ID_FORMACION = rm.ID_FORMACION
+                               AND rm3.ORDEN_MODALIDAD = 3
+                             WHERE rm.ID_FORMACION = fc.ID_FORMACION),
            mfc.MODALIDAD
        ) AS MODALIDAD,
        tm.TIPO_MODALIDAD,

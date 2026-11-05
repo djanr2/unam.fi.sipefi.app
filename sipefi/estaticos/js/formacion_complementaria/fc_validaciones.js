@@ -14,7 +14,7 @@
         const datos = payload.datosGenerales;
 
         if (!datos.idSolicitudApoyo || !datos.idSubprograma || !datos.idAreaConocimiento || !Array.isArray(datos.idModalidades) ||
-            datos.idModalidades.length < 1 || datos.idModalidades.length > 2 ||
+            datos.idModalidades.length < 1 || datos.idModalidades.length > 3 ||
             new Set(datos.idModalidades).size !== datos.idModalidades.length) {
             mostrarMensaje(
                 "Para crear el borrador debes seleccionar la asignatura de apoyo, el subprograma, el área del conocimiento y la modalidad.",
@@ -105,8 +105,8 @@
         if (!datos.idSubprograma) registrar("Selecciona el subprograma.", "#fcSubprograma", "#fcDatos");
         if (!datos.idAreaConocimiento) registrar("Selecciona el área del conocimiento.", "#fcAreaConocimiento", "#fcDatos");
         if (!Array.isArray(datos.idModalidades) || datos.idModalidades.length < 1 ||
-            datos.idModalidades.length > 2 || new Set(datos.idModalidades).size !== datos.idModalidades.length) {
-            registrar("Selecciona una o dos modalidades distintas.", "#fcModalidad", "#fcDatos");
+            datos.idModalidades.length > 3 || new Set(datos.idModalidades).size !== datos.idModalidades.length) {
+            registrar("Selecciona de una a tres modalidades distintas.", "#fcModalidad", "#fcDatos");
         }
         if (!datos.semestre) registrar("Selecciona el semestre.", "#fcSemestre", "#fcDatos");
 

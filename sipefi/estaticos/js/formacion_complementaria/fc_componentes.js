@@ -84,12 +84,12 @@
         if ($modalidades.hasClass("select2-hidden-accessible")) $modalidades.select2("destroy");
 		$modalidades.select2({
 		    width: "100%",
-		    placeholder: "Selecciona hasta dos modalidades",
-		    maximumSelectionLength: 2,
+		    placeholder: "Selecciona hasta tres modalidades",
+		    maximumSelectionLength: 3,
 		    closeOnSelect: false,
 		    language: {
 		        maximumSelected: function (args) {
-		            return 'Solo puedes seleccionar un máximo de 2 modalidades.';
+		            return 'Solo puedes seleccionar un máximo de 3 modalidades.';
 		        }
 		    }
 		});
@@ -441,24 +441,31 @@
     };
 
     const establecerModalidadesSeleccionadas = (ids) => {
-        estado.modalidadesSeleccionadas = [...new Set((ids || []).map(String).filter(Boolean))].slice(0, 2);
+        estado.modalidadesSeleccionadas = [...new Set((ids || []).map(String).filter(Boolean))].slice(0, 3);
         $("#fcModalidad").val(estado.modalidadesSeleccionadas).trigger("change.select2");
     };
 
     const construirNombreModalidades = (prefijos, nombreApoyo) => {
-        if (!Array.isArray(prefijos) || ![1, 2].includes(prefijos.length) || prefijos.some(p => !String(p || "").trim())) {
+        if (!Array.isArray(prefijos) || prefijos.length < 1 || prefijos.length > 3 ||
+            prefijos.some(p => !String(p || "").trim())) {
             return "";
         }
         const partes = prefijos.map(p => String(p).trim().replace(/\s+/g, " "));
-        let encabezado = partes[0];
-        if (partes.length === 2) {
-            const patron = /\s+(de la|de las|de los|del|de)$/i;
-            const conectorPrimero = partes[0].match(patron)?.[1] || "";
-            const conectorSegundo = partes[1].match(patron)?.[1] || "";
-            const raizPrimera = conectorPrimero ? partes[0].replace(patron, "") : partes[0];
-            const segundaParte = conectorSegundo ? partes[1]
-                : `${partes[1]} ${conectorPrimero || "de"}`;
-            encabezado = `${raizPrimera} y ${segundaParte}`;
+        const patron = /\s+(de la|de las|de los|del|de)$/i;
+        let encabezado;
+        if (partes.length === 1) {
+            // Mantiene exactamente el prefijo del catálogo para una modalidad.
+            encabezado = partes[0];
+        } else {
+            // Los primeros prefijos pierden la preposición; el último la conserva.
+            // Si el último no tiene preposición, recuperamos la última disponible.
+            const raices = partes.slice(0, -1).map(p => p.replace(patron, ""));
+            const conector = partes.at(-1).match(patron)?.[1] ||
+                [...partes.slice(0, -1)].reverse().map(p => p.match(patron)?.[1]).find(Boolean) || "de";
+            const ultimo = patron.test(partes.at(-1)) ? partes.at(-1) : `${partes.at(-1)} ${conector}`;
+            encabezado = partes.length === 2
+                ? `${raices[0]} y ${ultimo}`
+                : `${raices[0]}, ${raices[1]} o ${ultimo}`;
         }
         const nombre = String(nombreApoyo || "").trim().replace(/\s+/g, " ");
         return nombre ? `${encabezado} ${nombre}. FORMACIÓN COMPLEMENTARIA`.toUpperCase() : "";

@@ -227,7 +227,7 @@ def _dibujar_datos_generales(p, x, y, w_total, color, info):
     periodo = "Intersemestral" if tipo_imparticion == "INTERSEMESTRAL" else "Semestral"
 
     # Fila 1: Área del conocimiento | Semestre | Modalidad | Periodo
-    # Las celdas calculan su altura para permitir dos modalidades sin cortar texto.
+    # Las celdas calculan su altura para permitir hasta tres modalidades sin cortar texto.
     ratios = (0.28, 0.12, 0.32, 0.28)
     widths = [w_total * r for r in ratios]
     widths[-1] -= 3 * gap
