@@ -84,7 +84,7 @@ class ConsultasBD:
                     OR EXISTS (
                         SELECT 1
                           FROM SIPEFI.TD_FORMACION_COMPLEMENTARIA fc_actual
-                         WHERE fc_actual.id_formacion = :id_formacion
+                         WHERE fc_actual.id_formacion = %(id_formacion)s
                            AND fc_actual.id_solicitud_apoyo = s.id_solicitud
                     )
                 """
@@ -102,20 +102,20 @@ class ConsultasBD:
                   JOIN PARAMETRO.TP_USUARIO u_creador
                     ON u_creador.id_usuario = s.id_usuario_creacion
                   JOIN PARAMETRO.TP_USUARIO u_actual
-                    ON u_actual.id_usuario = :id_usuario
+                    ON u_actual.id_usuario = %(id_usuario)s
                  WHERE s.historica = 0
                    AND u_creador.id_division = u_actual.id_division
-                   AND s.id_estatus_solicitud = :estatus_concluida
+                   AND s.id_estatus_solicitud = %(estatus_concluida)s
                    AND REGEXP_LIKE(
                        TRIM(s.clave_asignatura),
-                       :patron_clave
+                       %(patron_clave)s
                    )
                    AND EXISTS (
                         SELECT 1
                           FROM SIPEFI.TD_REL_LIC_ASIGNATURA rel
                          WHERE rel.id_solicitud = s.id_solicitud
                            AND rel.id_estatus_solicitud = s.id_estatus_solicitud
-                           AND rel.id_caracter_asig = :caracter_obligatoria
+                           AND rel.id_caracter_asig = %(caracter_obligatoria)s
                    )
                    AND (
                         NOT EXISTS (
@@ -139,7 +139,7 @@ class ConsultasBD:
                            clave_asignatura_apoyo AS clave_asignatura,
                            'Copia conservada' AS desc_estatus
                       FROM SIPEFI.TD_FORMACION_COMPLEMENTARIA
-                     WHERE id_formacion = :id_formacion
+                     WHERE id_formacion = %(id_formacion)s
                        AND id_estatus_fc = 2
                     """,
                     {"id_formacion": int(id_formacion)},
@@ -191,7 +191,7 @@ class ConsultasBD:
                     ON mod.id_modalidad_fc = fc.id_modalidad_fc
                   JOIN CATALOGO.TC_ESTATUS_FC est
                     ON est.id_estatus_fc = fc.id_estatus_fc
-                 WHERE fc.id_usuario_creacion = :id_usuario
+                 WHERE fc.id_usuario_creacion = %(id_usuario)s
                  ORDER BY fc.fecha_modificacion DESC, fc.id_formacion DESC
                 """,
                 {"id_usuario": int(id_usuario)},
@@ -208,8 +208,8 @@ class ConsultasBD:
                 f"""
                 SELECT fc.*
                   FROM SIPEFI.TD_FORMACION_COMPLEMENTARIA fc
-                 WHERE fc.id_formacion = :id_formacion
-                   AND fc.id_usuario_creacion = :id_usuario
+                 WHERE fc.id_formacion = %(id_formacion)s
+                   AND fc.id_usuario_creacion = %(id_usuario)s
                 {bloqueo}
                 """,
                 {"id_formacion": int(id_formacion), "id_usuario": int(id_usuario)},
@@ -230,7 +230,7 @@ class ConsultasBD:
                 """
                 SELECT id_modalidad_fc
                   FROM SIPEFI.TD_REL_FC_MODALIDAD
-                 WHERE id_formacion = :id_formacion
+                 WHERE id_formacion = %(id_formacion)s
                  ORDER BY orden_modalidad
                 """,
                 {"id_formacion": int(id_formacion)},
@@ -244,7 +244,7 @@ class ConsultasBD:
                 """
                 SELECT num_tema, tema, horas_tema
                   FROM SIPEFI.TD_TEMA_FORMACION_COMP
-                 WHERE id_formacion = :id_formacion
+                 WHERE id_formacion = %(id_formacion)s
                  ORDER BY num_tema
                 """,
                 {"id_formacion": int(id_formacion)},
@@ -258,7 +258,7 @@ class ConsultasBD:
                        id_tipo_bibliografia, autor, publicacion, titulo,
                        campo_1, campo_2, campo_3, campo_4, temas_recomienda
                   FROM SIPEFI.TD_BIBLIO_FORMACION_COMP
-                 WHERE id_formacion = :id_formacion
+                 WHERE id_formacion = %(id_formacion)s
                  ORDER BY id_bibliografia_fc
                 """,
                 {"id_formacion": int(id_formacion)},
@@ -269,7 +269,7 @@ class ConsultasBD:
                 """
                 SELECT id_estrategia_didact AS id
                   FROM SIPEFI.TD_REL_FC_ESTRATEGIA
-                 WHERE id_formacion = :id_formacion
+                 WHERE id_formacion = %(id_formacion)s
                  ORDER BY id_estrategia_didact
                 """,
                 {"id_formacion": int(id_formacion)},
@@ -295,21 +295,21 @@ class ConsultasBD:
                   JOIN PARAMETRO.TP_USUARIO u_creador
                     ON u_creador.id_usuario = s.id_usuario_creacion
                   JOIN PARAMETRO.TP_USUARIO u_actual
-                    ON u_actual.id_usuario = :id_usuario
-                 WHERE s.id_solicitud = :id_solicitud
+                    ON u_actual.id_usuario = %(id_usuario)s
+                 WHERE s.id_solicitud = %(id_solicitud)s
                    AND s.historica = 0
                    AND u_creador.id_division = u_actual.id_division
-                   AND s.id_estatus_solicitud = :estatus_concluida
+                   AND s.id_estatus_solicitud = %(estatus_concluida)s
                    AND REGEXP_LIKE(
                        TRIM(s.clave_asignatura),
-                       :patron_clave
+                       %(patron_clave)s
                    )
                    AND EXISTS (
                         SELECT 1
                           FROM SIPEFI.TD_REL_LIC_ASIGNATURA rel
                          WHERE rel.id_solicitud = s.id_solicitud
                            AND rel.id_estatus_solicitud = s.id_estatus_solicitud
-                           AND rel.id_caracter_asig = :caracter_obligatoria
+                           AND rel.id_caracter_asig = %(caracter_obligatoria)s
                    )
                 {bloqueo}
                 """,
@@ -333,7 +333,7 @@ class ConsultasBD:
                 """
                 SELECT id_subprograma, clave_subprograma, subprograma
                   FROM CATALOGO.TC_SUBPROGRAMA_FC
-                 WHERE id_subprograma = :id_subprograma
+                 WHERE id_subprograma = %(id_subprograma)s
                    AND activo = 0
                 """,
                 {"id_subprograma": int(id_subprograma)},
@@ -350,7 +350,7 @@ class ConsultasBD:
                 """
                 SELECT id_modalidad_fc, modalidad, prefijo_nombre
                   FROM CATALOGO.TC_MODALIDAD_FC
-                 WHERE id_modalidad_fc = :id_modalidad
+                 WHERE id_modalidad_fc = %(id_modalidad)s
                    AND activo = 0
                 """,
                 {"id_modalidad": int(id_modalidad)},
@@ -367,7 +367,7 @@ class ConsultasBD:
                 """
                 SELECT id_area_conocimiento, area_conocimiento
                   FROM CATALOGO.TC_AREA_CONOCIMIENTO
-                 WHERE id_area_conocimiento = :id_area_conocimiento
+                 WHERE id_area_conocimiento = %(id_area_conocimiento)s
                    AND id_area_conocimiento <> 0
                 """,
                 {"id_area_conocimiento": int(id_area_conocimiento)},
@@ -387,7 +387,7 @@ class ConsultasBD:
         cursor = self._cursor()
         try:
             cursor.execute(
-                f"SELECT 1 FROM {tabla} WHERE {columna} = :valor AND {columna} <> 0",
+                f"SELECT 1 FROM {tabla} WHERE {columna} = %(valor)s AND {columna} <> 0",
                 {"valor": int(valor)},
             )
             return cursor.fetchone() is not None
@@ -414,8 +414,8 @@ class ConsultasBD:
                       FROM SIPEFI.TD_BIBLIOGRAFIA b
                       LEFT JOIN CATALOGO.TC_TIPO_BIBLIOGRAFIA tb
                         ON tb.id_tipo_bibliografia = b.id_tipo_bibliografia
-                     WHERE b.id_solicitud = :id_solicitud
-                       AND b.id_estatus_solicitud = :id_estatus
+                     WHERE b.id_solicitud = %(id_solicitud)s
+                       AND b.id_estatus_solicitud = %(id_estatus)s
                      ORDER BY b.es_complementaria, b.id_bibliografia
                     """,
                     {
@@ -438,7 +438,7 @@ class ConsultasBD:
                       FROM SIPEFI.TD_BIBLIO_FORMACION_COMP bfc
                       LEFT JOIN CATALOGO.TC_TIPO_BIBLIOGRAFIA tb
                         ON tb.id_tipo_bibliografia = bfc.id_tipo_bibliografia
-                     WHERE bfc.id_formacion = :id_formacion
+                     WHERE bfc.id_formacion = %(id_formacion)s
                        AND bfc.id_solicitud_origen IS NOT NULL
                        AND bfc.id_estatus_origen IS NOT NULL
                        AND bfc.id_bibliografia_origen IS NOT NULL
@@ -492,7 +492,7 @@ class ConsultasBD:
                   FROM SIPEFI.TD_BIBLIO_FORMACION_COMP bfc
                   LEFT JOIN CATALOGO.TC_TIPO_BIBLIOGRAFIA tb
                     ON tb.id_tipo_bibliografia = bfc.id_tipo_bibliografia
-                 WHERE bfc.id_formacion = :id_formacion
+                 WHERE bfc.id_formacion = %(id_formacion)s
                    AND bfc.id_solicitud_origen IS NULL
                    AND bfc.id_estatus_origen IS NULL
                    AND bfc.id_bibliografia_origen IS NULL
@@ -516,9 +516,9 @@ class ConsultasBD:
                        autor, publicacion, titulo,
                        campo_1, campo_2, campo_3, campo_4, temas_recomienda
                   FROM SIPEFI.TD_BIBLIOGRAFIA
-                 WHERE id_solicitud = :id_solicitud
-                   AND id_estatus_solicitud = :id_estatus
-                   AND id_bibliografia = :id_bibliografia
+                 WHERE id_solicitud = %(id_solicitud)s
+                   AND id_estatus_solicitud = %(id_estatus)s
+                   AND id_bibliografia = %(id_bibliografia)s
                 """,
                 {
                     "id_solicitud": int(id_solicitud),
@@ -541,10 +541,10 @@ class ConsultasBD:
                        id_tipo_bibliografia, autor, publicacion, titulo,
                        campo_1, campo_2, campo_3, campo_4, temas_recomienda
                   FROM SIPEFI.TD_BIBLIO_FORMACION_COMP
-                 WHERE id_formacion = :id_formacion
-                   AND id_solicitud_origen = :id_solicitud
-                   AND id_estatus_origen = :id_estatus
-                   AND id_bibliografia_origen = :id_bibliografia
+                 WHERE id_formacion = %(id_formacion)s
+                   AND id_solicitud_origen = %(id_solicitud)s
+                   AND id_estatus_origen = %(id_estatus)s
+                   AND id_bibliografia_origen = %(id_bibliografia)s
                 """,
                 {
                     "id_formacion": int(id_formacion),
@@ -561,7 +561,7 @@ class ConsultasBD:
     def siguiente_id(self):
         cursor = self._cursor()
         try:
-            cursor.execute("SELECT SIPEFI.SEQ_FORMACION_COMPLEMENTARIA.NEXTVAL FROM DUAL")
+            cursor.execute("SELECT nextval('sipefi.seq_formacion_complementaria')")
             return int(cursor.fetchone()[0])
         finally:
             cursor.close()
@@ -582,15 +582,15 @@ class ConsultasBD:
                     fecha_creacion, fecha_modificacion, fecha_completada,
                     busuario, bfecha
                 ) VALUES (
-                    :id_formacion, :id_estatus_fc, :id_solicitud_apoyo, :id_estatus_apoyo,
-                    :nombre_asignatura_apoyo, :clave_asignatura_apoyo,
-                    :id_subprograma, :id_area_conocimiento, :id_modalidad_fc, :id_tipo_modalidad, :id_caracter_asig,
-                    :nombre_asignatura, :clave_asignatura, :semestre, :tipo_imparticion,
-                    :horas_pract_semana, :horas_pract_semestre,
-                    :objetivo_general, :justificacion_academica,
-                    :id_usuario, :id_usuario,
-                    SYSDATE, SYSDATE, :fecha_completada,
-                    :usuario, SYSDATE
+                    %(id_formacion)s, %(id_estatus_fc)s, %(id_solicitud_apoyo)s, %(id_estatus_apoyo)s,
+                    %(nombre_asignatura_apoyo)s, %(clave_asignatura_apoyo)s,
+                    %(id_subprograma)s, %(id_area_conocimiento)s, %(id_modalidad_fc)s, %(id_tipo_modalidad)s, %(id_caracter_asig)s,
+                    %(nombre_asignatura)s, %(clave_asignatura)s, %(semestre)s, %(tipo_imparticion)s,
+                    %(horas_pract_semana)s, %(horas_pract_semestre)s,
+                    %(objetivo_general)s, %(justificacion_academica)s,
+                    %(id_usuario)s, %(id_usuario)s,
+                    sysdate(), sysdate(), %(fecha_completada)s,
+                    %(usuario)s, sysdate()
                 )
                 """,
                 datos,
@@ -604,30 +604,30 @@ class ConsultasBD:
             cursor.execute(
                 """
                 UPDATE SIPEFI.TD_FORMACION_COMPLEMENTARIA
-                   SET id_estatus_fc = :id_estatus_fc,
-                       id_solicitud_apoyo = :id_solicitud_apoyo,
-                       id_estatus_apoyo = :id_estatus_apoyo,
-                       nombre_asignatura_apoyo = :nombre_asignatura_apoyo,
-                       clave_asignatura_apoyo = :clave_asignatura_apoyo,
-                       id_subprograma = :id_subprograma,
-                       id_area_conocimiento = :id_area_conocimiento,
-                       id_modalidad_fc = :id_modalidad_fc,
-                       id_tipo_modalidad = :id_tipo_modalidad,
-                       id_caracter_asig = :id_caracter_asig,
-                       nombre_asignatura = :nombre_asignatura,
-                       clave_asignatura = :clave_asignatura,
-                       semestre = :semestre,
-                       tipo_imparticion = :tipo_imparticion,
-                       horas_pract_semana = :horas_pract_semana,
-                       horas_pract_semestre = :horas_pract_semestre,
-                       objetivo_general = :objetivo_general,
-                       justificacion_academica = :justificacion_academica,
-                       id_usuario_modificacion = :id_usuario,
-                       fecha_modificacion = SYSDATE,
-                       fecha_completada = :fecha_completada,
-                       busuario = :usuario,
-                       bfecha = SYSDATE
-                 WHERE id_formacion = :id_formacion
+                   SET id_estatus_fc = %(id_estatus_fc)s,
+                       id_solicitud_apoyo = %(id_solicitud_apoyo)s,
+                       id_estatus_apoyo = %(id_estatus_apoyo)s,
+                       nombre_asignatura_apoyo = %(nombre_asignatura_apoyo)s,
+                       clave_asignatura_apoyo = %(clave_asignatura_apoyo)s,
+                       id_subprograma = %(id_subprograma)s,
+                       id_area_conocimiento = %(id_area_conocimiento)s,
+                       id_modalidad_fc = %(id_modalidad_fc)s,
+                       id_tipo_modalidad = %(id_tipo_modalidad)s,
+                       id_caracter_asig = %(id_caracter_asig)s,
+                       nombre_asignatura = %(nombre_asignatura)s,
+                       clave_asignatura = %(clave_asignatura)s,
+                       semestre = %(semestre)s,
+                       tipo_imparticion = %(tipo_imparticion)s,
+                       horas_pract_semana = %(horas_pract_semana)s,
+                       horas_pract_semestre = %(horas_pract_semestre)s,
+                       objetivo_general = %(objetivo_general)s,
+                       justificacion_academica = %(justificacion_academica)s,
+                       id_usuario_modificacion = %(id_usuario)s,
+                       fecha_modificacion = sysdate(),
+                       fecha_completada = %(fecha_completada)s,
+                       busuario = %(usuario)s,
+                       bfecha = sysdate()
+                 WHERE id_formacion = %(id_formacion)s
                 """,
                 datos,
             )
@@ -638,7 +638,7 @@ class ConsultasBD:
         cursor = self._cursor()
         try:
             cursor.execute(
-                "DELETE FROM SIPEFI.TD_REL_FC_MODALIDAD WHERE id_formacion = :id_formacion",
+                "DELETE FROM SIPEFI.TD_REL_FC_MODALIDAD WHERE id_formacion = %(id_formacion)s",
                 {"id_formacion": int(id_formacion)},
             )
             for orden, id_modalidad in enumerate(ids_modalidades, start=1):
@@ -647,7 +647,7 @@ class ConsultasBD:
                     INSERT INTO SIPEFI.TD_REL_FC_MODALIDAD (
                         id_formacion, orden_modalidad, id_modalidad_fc, busuario, bfecha
                     ) VALUES (
-                        :id_formacion, :orden_modalidad, :id_modalidad_fc, :usuario, SYSDATE
+                        %(id_formacion)s, %(orden_modalidad)s, %(id_modalidad_fc)s, %(usuario)s, sysdate()
                     )
                     """,
                     {
@@ -664,9 +664,9 @@ class ConsultasBD:
         cursor = self._cursor()
         try:
             params = {"id_formacion": int(id_formacion)}
-            cursor.execute("DELETE FROM SIPEFI.TD_REL_FC_ESTRATEGIA WHERE id_formacion = :id_formacion", params)
-            cursor.execute("DELETE FROM SIPEFI.TD_BIBLIO_FORMACION_COMP WHERE id_formacion = :id_formacion", params)
-            cursor.execute("DELETE FROM SIPEFI.TD_TEMA_FORMACION_COMP WHERE id_formacion = :id_formacion", params)
+            cursor.execute("DELETE FROM SIPEFI.TD_REL_FC_ESTRATEGIA WHERE id_formacion = %(id_formacion)s", params)
+            cursor.execute("DELETE FROM SIPEFI.TD_BIBLIO_FORMACION_COMP WHERE id_formacion = %(id_formacion)s", params)
+            cursor.execute("DELETE FROM SIPEFI.TD_TEMA_FORMACION_COMP WHERE id_formacion = %(id_formacion)s", params)
 
             for tema in temas:
                 cursor.execute(
@@ -674,7 +674,7 @@ class ConsultasBD:
                     INSERT INTO SIPEFI.TD_TEMA_FORMACION_COMP (
                         id_formacion, num_tema, tema, horas_tema, busuario, bfecha
                     ) VALUES (
-                        :id_formacion, :num_tema, :tema, :horas_tema, :usuario, SYSDATE
+                        %(id_formacion)s, %(num_tema)s, %(tema)s, %(horas_tema)s, %(usuario)s, sysdate()
                     )
                     """,
                     {"id_formacion": id_formacion, "usuario": usuario, **tema},
@@ -690,11 +690,11 @@ class ConsultasBD:
                         autor, publicacion, titulo, campo_1, campo_2, campo_3, campo_4,
                         temas_recomienda, busuario, bfecha
                     ) VALUES (
-                        :id_formacion, :id_bibliografia_fc,
-                        :id_solicitud_origen, :id_estatus_origen, :id_bibliografia_origen,
-                        :es_complementaria, :id_tipo_bibliografia,
-                        :autor, :publicacion, :titulo, :campo_1, :campo_2, :campo_3, :campo_4,
-                        :temas_recomienda, :usuario, SYSDATE
+                        %(id_formacion)s, %(id_bibliografia_fc)s,
+                        %(id_solicitud_origen)s, %(id_estatus_origen)s, %(id_bibliografia_origen)s,
+                        %(es_complementaria)s, %(id_tipo_bibliografia)s,
+                        %(autor)s, %(publicacion)s, %(titulo)s, %(campo_1)s, %(campo_2)s, %(campo_3)s, %(campo_4)s,
+                        %(temas_recomienda)s, %(usuario)s, sysdate()
                     )
                     """,
                     {
@@ -710,7 +710,7 @@ class ConsultasBD:
                     """
                     INSERT INTO SIPEFI.TD_REL_FC_ESTRATEGIA (
                         id_formacion, id_estrategia_didact, busuario, bfecha
-                    ) VALUES (:id_formacion, :id, :usuario, SYSDATE)
+                    ) VALUES (%(id_formacion)s, %(id)s, %(usuario)s, sysdate())
                     """,
                     {"id_formacion": id_formacion, "id": id_estrategia, "usuario": usuario},
                 )
@@ -727,9 +727,9 @@ class ConsultasBD:
                     id_historia_fc, id_formacion, id_estatus_origen,
                     id_estatus_destino, accion, comentario, busuario, bfecha
                 ) VALUES (
-                    SIPEFI.SEQ_HISTORIA_FORMACION_COMP.NEXTVAL,
-                    :id_formacion, :origen, :destino, :accion, :comentario,
-                    :usuario, SYSDATE
+                    nextval('sipefi.seq_historia_formacion_comp'),
+                    %(id_formacion)s, %(origen)s, %(destino)s, %(accion)s, %(comentario)s,
+                    %(usuario)s, sysdate()
                 )
                 """,
                 {

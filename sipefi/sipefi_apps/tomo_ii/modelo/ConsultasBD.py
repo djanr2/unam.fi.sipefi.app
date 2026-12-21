@@ -61,8 +61,8 @@ class ConsultasBD():
                         SELECT DISTINCT id_solicitud
                           FROM TD_SOLICITUD_TOMO_II
                          WHERE (
-                                ID_USUARIO_CREACION = :id_usuario
-                                OR ID_USUARIO_MOD = :id_usuario
+                                ID_USUARIO_CREACION = %(id_usuario)s
+                                OR ID_USUARIO_MOD = %(id_usuario)s
                                )
                            AND historica = 1
                     )
@@ -74,7 +74,7 @@ class ConsultasBD():
                         AND EXISTS (
                             SELECT 1
                               FROM CATALOGO.TC_MAPEO_PERFIL mp
-                             WHERE mp.id_perfil_origen = :rol
+                             WHERE mp.id_perfil_origen = %(rol)s
                                AND mp.id_perfil_destino = a.id_perfil
                                AND mp.activo = 0
                         )
@@ -83,8 +83,8 @@ class ConsultasBD():
             elif rol != 16:  # Operadores, excepto operador administrador
                 sql_extra = """
                     AND (
-                        a.ID_USUARIO_CREACION = :id_usuario
-                        OR a.ID_USUARIO_MOD = :id_usuario
+                        a.ID_USUARIO_CREACION = %(id_usuario)s
+                        OR a.ID_USUARIO_MOD = %(id_usuario)s
                     )
                 """
                 params["id_usuario"] = id_usuario
@@ -113,7 +113,7 @@ class ConsultasBD():
                   LEFT JOIN PARAMETRO.TP_USUARIO umod
                     ON a.ID_USUARIO_MOD = umod.ID_USUARIO
                  WHERE a.historica = 0
-                   AND a.id_estatus_solicitud = :estatus
+                   AND a.id_estatus_solicitud = %(estatus)s
                    {sql_extra}
                  ORDER BY a.id_solicitud DESC
             """
@@ -182,14 +182,14 @@ class ConsultasBD():
             cursor = conBD().cursorBD()
             try:
                 extra_cond = """
-                    a.ID_USUARIO_MOD = :id_usuario
+                    a.ID_USUARIO_MOD = %(id_usuario)s
                     AND a.ID_USUARIO_MOD != a.ID_USUARIO_CREACION
                 """
                 if int(estatus) == 1:  # Operativo
                     extra_cond = """
                         (
-                            a.ID_USUARIO_MOD = :id_usuario
-                            OR a.ID_USUARIO_CREACION = :id_usuario
+                            a.ID_USUARIO_MOD = %(id_usuario)s
+                            OR a.ID_USUARIO_CREACION = %(id_usuario)s
                         )
                     """
 
@@ -240,7 +240,7 @@ class ConsultasBD():
                              WHERE a.historica = 0
                                AND {extra_cond}
                       ) g
-                     WHERE g.id_estatus_solicitud NOT IN (:estatus, 0)
+                     WHERE g.id_estatus_solicitud NOT IN (%(estatus)s, 0)
                      ORDER BY g.id_solicitud DESC
                 """
                 data = cursor.execute(sql, {
@@ -288,7 +288,7 @@ class ConsultasBD():
                             SELECT DISTINCT id_solicitud
                               FROM TD_SOLICITUD_TOMO_II
                              WHERE (
-                                    ID_USUARIO_MOD = :id_usuario
+                                    ID_USUARIO_MOD = %(id_usuario)s
                                    )
                        )
                      ORDER BY a.id_solicitud DESC
@@ -545,8 +545,8 @@ class ConsultasBD():
             """
             self.insertar("""
                 UPDATE PARAMETRO.TP_ACCESOS
-                   SET ESTATUS_ACCESO = 'E', FECHA_ACCESO = SYSDATE
-                 WHERE TOKEN = :token
+                   SET ESTATUS_ACCESO = 'E', FECHA_ACCESO = sysdate()
+                 WHERE TOKEN = %(token)s
             """, {"token": token})
         
         def validaTokenAcceso(self, token):
@@ -565,8 +565,8 @@ class ConsultasBD():
                       INNER JOIN PARAMETRO.TP_USUARIO b
                         ON a.id_usuario = b.id_usuario
                      WHERE a.ESTATUS_ACCESO = 'E'
-                       AND a.token = :token
-                       AND ((SYSDATE - a.FECHA_ACCESO) * 24 * 60 * 60)
+                       AND a.token = %(token)s
+                       AND ((sysdate() - a.FECHA_ACCESO) * 24 * 60 * 60)
                            <= (SELECT valor
                                  FROM PARAMETRO.TP_PARAMETRO
                                 WHERE parametro = 'DURACION_TOKEN')
@@ -599,7 +599,7 @@ class ConsultasBD():
                         ON a.id_perfil = b.id_perfil_origen
                       INNER JOIN CATALOGO.TC_PERFIL c
                         ON b.id_perfil_destino = c.id_perfil
-                     WHERE a.id_perfil = :id_perfil
+                     WHERE a.id_perfil = %(id_perfil)s
                        AND a.activo = 0
                        AND c.activo = 0
                        AND b.activo = 0
@@ -642,7 +642,7 @@ class ConsultasBD():
                 cursor.execute("""
                     SELECT ID_USUARIO 
                     FROM PARAMETRO.TP_USUARIO 
-                    WHERE USUARIO_SISTEMA = :usuario
+                    WHERE USUARIO_SISTEMA = %(usuario)s
                 """, {'usuario': usuario})
                 
                 row = cursor.fetchone()
@@ -662,7 +662,7 @@ class ConsultasBD():
                     UPDATE PARAMETRO.TP_ACCESOS
                        SET ESTATUS_ACCESO = 'A'
                      WHERE ESTATUS_ACCESO = 'E'
-                       AND TOKEN = :token
+                       AND TOKEN = %(token)s
                 """, {"token": token})
             finally:
                 cursor.close()
@@ -691,7 +691,7 @@ class ConsultasBD():
                            ID_PERFIL,
                            CLAVE_ACCESO
                       FROM PARAMETRO.TP_USUARIO
-                     WHERE USUARIO_SISTEMA = :usuario
+                     WHERE USUARIO_SISTEMA = %(usuario)s
                        AND ACTIVO = 0
                 """, {
                     "usuario": usuario_sistema
@@ -730,10 +730,10 @@ class ConsultasBD():
                 if not es_hash_django and settings.SIPEFI_MIGRAR_PASSWORD_HASH:
                     cursor.execute("""
                         UPDATE PARAMETRO.TP_USUARIO
-                           SET CLAVE_ACCESO = :clave_hash,
-                               BFECHA = SYSDATE
-                         WHERE ID_USUARIO = :id_usuario
-                           AND CLAVE_ACCESO = :clave_actual
+                           SET CLAVE_ACCESO = %(clave_hash)s,
+                               BFECHA = sysdate()
+                         WHERE ID_USUARIO = %(id_usuario)s
+                           AND CLAVE_ACCESO = %(clave_actual)s
                     """, {
                         "clave_hash": make_password(clave_recibida),
                         "id_usuario": id_usuario,
@@ -746,7 +746,7 @@ class ConsultasBD():
                     INSERT INTO PARAMETRO.TP_ACCESOS (
                         ID_USUARIO, ESTATUS_ACCESO, MODULO, TOKEN
                     ) VALUES (
-                        :id_usuario, 'E', 'Tomo II', :token
+                        %(id_usuario)s, 'E', 'Tomo II', %(token)s
                     )
                 """, {
                     "id_usuario": id_usuario,
@@ -779,14 +779,14 @@ class ConsultasBD():
                     cursor.execute("""
                         UPDATE PARAMETRO.TP_ACCESOS
                            SET ESTATUS_ACCESO = 'I'
-                         WHERE TOKEN = :token
+                         WHERE TOKEN = %(token)s
                     """, {"token": token})
                 else:
                     cursor.execute("""
                         UPDATE PARAMETRO.TP_ACCESOS
                            SET ESTATUS_ACCESO = 'I'
-                         WHERE ID_USUARIO = :id_usuario
-                           AND TOKEN <> :token
+                         WHERE ID_USUARIO = %(id_usuario)s
+                           AND TOKEN <> %(token)s
                     """, {"id_usuario": int(id_usuario), "token": token})
             finally:
                 cursor.close()
@@ -803,7 +803,7 @@ class ConsultasBD():
                 cursor.execute("""
                     SELECT ESTATUS_ACCESO 
                     FROM PARAMETRO.TP_ACCESOS 
-                    WHERE TOKEN = :token
+                    WHERE TOKEN = %(token)s
                 """, {'token': token})
         
                 row = cursor.fetchone()
@@ -844,7 +844,7 @@ class ConsultasBD():
                 cursor.execute("""
                     SELECT nombre_perfil
                       FROM CATALOGO.TC_PERFIL
-                     WHERE id_perfil = :id_perfil
+                     WHERE id_perfil = %(id_perfil)s
                        AND activo = 0
                 """, {"id_perfil": int(id_perfil)})
                 row = cursor.fetchone()
@@ -865,7 +865,7 @@ class ConsultasBD():
                 data = cursor.execute("""
                     SELECT id_perfil
                       FROM CATALOGO.TC_PERFIL
-                     WHERE nombre_perfil LIKE :nombre_rol
+                     WHERE nombre_perfil LIKE %(nombre_rol)s
                        AND activo = 0
                      ORDER BY 1
                 """, {"nombre_rol": f"%{nombreRol}%"})
@@ -966,7 +966,7 @@ class ConsultasBD():
             filas = self.consulta("""
                 SELECT 1
                   FROM PARAMETRO.TP_USUARIO
-                 WHERE ID_USUARIO = :id_usuario
+                 WHERE ID_USUARIO = %(id_usuario)s
                    AND ID_PERFIL = 1
                    AND ACTIVO = 0
             """, {"id_usuario": int(id_usuario)})
@@ -994,8 +994,8 @@ class ConsultasBD():
             """
             self.insertar("""
                 UPDATE PARAMETRO.TP_USUARIO
-                   SET ACTIVO = :activo, BFECHA = SYSDATE, BUSUARIO = :busuario
-                 WHERE ID_USUARIO = :id_usuario
+                   SET ACTIVO = %(activo)s, BFECHA = sysdate(), BUSUARIO = %(busuario)s
+                 WHERE ID_USUARIO = %(id_usuario)s
             """, {"activo": 0 if activo else -1, "busuario": busuario, "id_usuario": int(id_usuario)})
 
         def consulta(self, sql, params=None):

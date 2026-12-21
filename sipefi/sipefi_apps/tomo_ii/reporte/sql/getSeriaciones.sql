@@ -7,8 +7,8 @@ WITH ANTECEDENTE AS (
       INNER JOIN SIPEFI.TD_SOLICITUD_TOMO_II s
         ON s.ID_SOLICITUD = rel.ID_SOLICITUD
        AND s.ID_ESTATUS_SOLICITUD = rel.ID_ESTATUS_SOLICITUD
-     WHERE rel.ID_LICENCIATURA = :id_licenciatura
-       AND rel.ID_SOLICITUD = :id_asignatura
+     WHERE rel.ID_LICENCIATURA = %(id_licenciatura)s
+       AND rel.ID_SOLICITUD = %(id_asignatura)s
        AND s.HISTORICA = 0
        AND s.ID_ESTATUS_SOLICITUD <> 0
 ),
@@ -21,8 +21,8 @@ CONSECUENTE AS (
       INNER JOIN SIPEFI.TD_SOLICITUD_TOMO_II s
         ON s.ID_SOLICITUD = rel.ID_SOLICITUD
        AND s.ID_ESTATUS_SOLICITUD = rel.ID_ESTATUS_SOLICITUD
-     WHERE rel.ID_LICENCIATURA = :id_licenciatura
-       AND rel.ID_SOLICITUD = :id_asignatura
+     WHERE rel.ID_LICENCIATURA = %(id_licenciatura)s
+       AND rel.ID_SOLICITUD = %(id_asignatura)s
        AND s.HISTORICA = 0
        AND s.ID_ESTATUS_SOLICITUD <> 0
 )

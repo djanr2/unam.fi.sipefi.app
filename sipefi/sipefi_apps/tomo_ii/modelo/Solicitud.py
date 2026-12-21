@@ -187,7 +187,7 @@ class Solicitud:
                    id_usuario_creacion,
                    id_usuario_mod
               FROM SIPEFI.TD_SOLICITUD_TOMO_II
-             WHERE id_solicitud = :id_solicitud
+             WHERE id_solicitud = %(id_solicitud)s
                AND historica = 0
              FOR UPDATE
         """, {"id_solicitud": int(id_solicitud)})
@@ -213,7 +213,7 @@ class Solicitud:
         perfil_creador_rows = self.db.consulta("""
             SELECT id_perfil
               FROM PARAMETRO.TP_USUARIO
-             WHERE id_usuario = :id_usuario
+             WHERE id_usuario = %(id_usuario)s
         """, {"id_usuario": usuario_creacion})
         perfil_creador = perfil_creador_rows[0][0] if perfil_creador_rows else perfil
 
@@ -232,8 +232,8 @@ class Solicitud:
         total = self.db.consulta("""
             SELECT COUNT(*)
               FROM CATALOGO.TC_MAPEO_PERFIL
-             WHERE id_perfil_origen = :rol
-               AND id_perfil_destino = :perfil_solicitud
+             WHERE id_perfil_origen = %(rol)s
+               AND id_perfil_destino = %(perfil_solicitud)s
                AND activo = 0
         """, {
             "rol": self.rol,
@@ -430,7 +430,7 @@ class Solicitud:
                 accion = "Creación"
                 self.id_solicitud = int(
                     self.db.consulta(
-                        "SELECT SIPEFI.SEQ_SOLICITUD_TOMO_II.NEXTVAL FROM DUAL"
+                        "SELECT nextval('sipefi.seq_solicitud_tomo_ii')"
                     )[0][0]
                 )
                 
@@ -438,7 +438,7 @@ class Solicitud:
                 existeAsig = self.db.consulta("""
                     SELECT COUNT(*) AS total
                     FROM SIPEFI.TD_ASIGNATURA
-                    WHERE UPPER(asignatura) = UPPER(:nombre_asignatura)
+                    WHERE UPPER(asignatura) = UPPER(%(nombre_asignatura)s)
                 """, {
                     "nombre_asignatura": asignatura
                 })[0][0]
@@ -454,7 +454,7 @@ class Solicitud:
                         INSERT INTO SIPEFI.TD_ASIGNATURA (
                             id_asignatura, asignatura, plan_estudios, busuario
                         ) VALUES (
-                            :id_asignatura, :asignatura, '2025', :usuario 
+                            %(id_asignatura)s, %(asignatura)s, '2025', %(usuario)s 
                             
                         )
                     """
@@ -478,12 +478,12 @@ class Solicitud:
                     perfil_profesiografico, id_perfil, fecha_creacion, fecha_modificacion,
                     id_usuario_creacion, id_usuario_mod
                 ) VALUES (
-                    :id_solicitud, :id_estatus_solicitud, 0, :asignatura, :clave_asignatura, :creditos, 
-                    :id_modalidad, :id_tipo_modalidad, :horas_teo_semana,
-                    :horas_pract_semana, :horas_teo_semestre, :horas_pract_semestre,
-                    :objetivo_general, :actividades_practicas, :formacion_integral,
-                    :perfil_profesiografico, :id_perfil, :fecha_creacion, SYSDATE,
-                    :id_usuario_creacion, :id_usuario_mod
+                    %(id_solicitud)s, %(id_estatus_solicitud)s, 0, %(asignatura)s, %(clave_asignatura)s, %(creditos)s, 
+                    %(id_modalidad)s, %(id_tipo_modalidad)s, %(horas_teo_semana)s,
+                    %(horas_pract_semana)s, %(horas_teo_semestre)s, %(horas_pract_semestre)s,
+                    %(objetivo_general)s, %(actividades_practicas)s, %(formacion_integral)s,
+                    %(perfil_profesiografico)s, %(id_perfil)s, %(fecha_creacion)s, sysdate(),
+                    %(id_usuario_creacion)s, %(id_usuario_mod)s
                 )
             """
             params = {
@@ -561,9 +561,9 @@ class Solicitud:
             # Marcamos versión actual como histórica
             self.db.insertar("""
                 UPDATE SIPEFI.TD_SOLICITUD_TOMO_II
-                SET historica = 1, fecha_modificacion = SYSDATE, id_usuario_mod = :id_usuario_mod
-                WHERE id_solicitud = :id_solicitud
-                  AND id_estatus_solicitud = :id_estatus
+                SET historica = 1, fecha_modificacion = sysdate(), id_usuario_mod = %(id_usuario_mod)s
+                WHERE id_solicitud = %(id_solicitud)s
+                  AND id_estatus_solicitud = %(id_estatus)s
                   AND historica = 0
             """, {"id_usuario_mod": id_usuario_mod, "id_solicitud": self.id_solicitud, "id_estatus": self.id_estatus})
     
@@ -613,10 +613,10 @@ class Solicitud:
             self.db.insertar("""
                 UPDATE SIPEFI.TD_SOLICITUD_TOMO_II
                    SET historica = 1,
-                       fecha_modificacion = SYSDATE,
-                       id_usuario_mod = :id_usuario_mod
-                 WHERE id_solicitud = :id_solicitud
-                   AND id_estatus_solicitud = :id_estatus
+                       fecha_modificacion = sysdate(),
+                       id_usuario_mod = %(id_usuario_mod)s
+                 WHERE id_solicitud = %(id_solicitud)s
+                   AND id_estatus_solicitud = %(id_estatus)s
                    AND historica = 0
             """, {
                 "id_usuario_mod": id_usuario_mod,
@@ -654,13 +654,13 @@ class Solicitud:
                 fecha_creacion, fecha_modificacion, id_usuario_creacion, id_usuario_mod
             )
             SELECT
-                id_solicitud, :est_destino, 0, asignatura, clave_asignatura, creditos,
+                id_solicitud, %(est_destino)s, 0, asignatura, clave_asignatura, creditos,
                 id_modalidad, id_tipo_modalidad,
                 horas_teo_semana, horas_pract_semana, horas_teo_semestre, horas_pract_semestre,
                 objetivo_general, actividades_practicas, formacion_integral, perfil_profesiografico, id_perfil,
-                fecha_creacion, SYSDATE, id_usuario_creacion, :id_usuario_mod
+                fecha_creacion, sysdate(), id_usuario_creacion, %(id_usuario_mod)s
             FROM SIPEFI.TD_SOLICITUD_TOMO_II
-            WHERE id_solicitud = :id_solicitud AND id_estatus_solicitud = :est_origen
+            WHERE id_solicitud = %(id_solicitud)s AND id_estatus_solicitud = %(est_origen)s
         """, {
             "id_solicitud": id_soli, "est_origen": est_origen,
             "est_destino": est_destino, "id_usuario_mod": self.db.getIdUsuario(usuario_mod)
@@ -669,9 +669,9 @@ class Solicitud:
         # Hijas
         self.db.insertar("""
             INSERT INTO SIPEFI.TD_REL_VAL_PRACTICO (id_solicitud, id_estatus_solicitud, id_valor_practico, busuario)
-            SELECT id_solicitud, :est_destino, id_valor_practico, :busuario
+            SELECT id_solicitud, %(est_destino)s, id_valor_practico, %(busuario)s
             FROM SIPEFI.TD_REL_VAL_PRACTICO
-            WHERE id_solicitud = :id_solicitud AND id_estatus_solicitud = :est_origen
+            WHERE id_solicitud = %(id_solicitud)s AND id_estatus_solicitud = %(est_origen)s
         """, {"id_solicitud": id_soli, "est_origen": est_origen, "est_destino": est_destino, "busuario": usuario_mod})
     
         self.db.insertar("""
@@ -688,17 +688,17 @@ class Solicitud:
             )
             SELECT
                 id_solicitud,
-                :est_destino,
+                %(est_destino)s,
                 id_licenciatura,
                 seriacion_ant,
                 seriacion_cons,
                 semestre,
                 id_area_conocimiento,
                 id_caracter_asig,
-                :busuario
+                %(busuario)s
             FROM SIPEFI.TD_REL_LIC_ASIGNATURA
-            WHERE id_solicitud = :id_solicitud
-              AND id_estatus_solicitud = :est_origen
+            WHERE id_solicitud = %(id_solicitud)s
+              AND id_estatus_solicitud = %(est_origen)s
         """, {
             "id_solicitud": id_soli,
             "est_origen": est_origen,
@@ -708,39 +708,39 @@ class Solicitud:
     
         self.db.insertar("""
             INSERT INTO SIPEFI.TD_TEMARIO_ASIGNATURA (id_solicitud, id_estatus_solicitud, num_tema, tema, objetivo, horas_tema, busuario)
-            SELECT id_solicitud, :est_destino, num_tema, tema, objetivo, horas_tema, :busuario
+            SELECT id_solicitud, %(est_destino)s, num_tema, tema, objetivo, horas_tema, %(busuario)s
             FROM SIPEFI.TD_TEMARIO_ASIGNATURA
-            WHERE id_solicitud = :id_solicitud AND id_estatus_solicitud = :est_origen
+            WHERE id_solicitud = %(id_solicitud)s AND id_estatus_solicitud = %(est_origen)s
         """, {"id_solicitud": id_soli, "est_origen": est_origen, "est_destino": est_destino, "busuario": usuario_mod})
     
         self.db.insertar("""
             INSERT INTO SIPEFI.TD_CONTENIDO_TEMATICO (id_solicitud, id_estatus_solicitud, num_tema, num_contenido, contenido, busuario)
-            SELECT id_solicitud, :est_destino, num_tema, num_contenido, contenido, :busuario
+            SELECT id_solicitud, %(est_destino)s, num_tema, num_contenido, contenido, %(busuario)s
             FROM SIPEFI.TD_CONTENIDO_TEMATICO
-            WHERE id_solicitud = :id_solicitud AND id_estatus_solicitud = :est_origen
+            WHERE id_solicitud = %(id_solicitud)s AND id_estatus_solicitud = %(est_origen)s
         """, {"id_solicitud": id_soli, "est_origen": est_origen, "est_destino": est_destino, "busuario": usuario_mod})
     
         self.db.insertar("""
             INSERT INTO SIPEFI.TD_BIBLIOGRAFIA (id_solicitud, id_estatus_solicitud, id_bibliografia, es_complementaria, id_tipo_bibliografia,
                                                 autor, publicacion, titulo, campo_1, campo_2, campo_3, campo_4, temas_recomienda, busuario)
-            SELECT id_solicitud, :est_destino, id_bibliografia, es_complementaria, id_tipo_bibliografia,
-                   autor, publicacion, titulo, campo_1, campo_2, campo_3, campo_4, temas_recomienda, :busuario
+            SELECT id_solicitud, %(est_destino)s, id_bibliografia, es_complementaria, id_tipo_bibliografia,
+                   autor, publicacion, titulo, campo_1, campo_2, campo_3, campo_4, temas_recomienda, %(busuario)s
             FROM SIPEFI.TD_BIBLIOGRAFIA
-            WHERE id_solicitud = :id_solicitud AND id_estatus_solicitud = :est_origen
+            WHERE id_solicitud = %(id_solicitud)s AND id_estatus_solicitud = %(est_origen)s
         """, {"id_solicitud": id_soli, "est_origen": est_origen, "est_destino": est_destino, "busuario": usuario_mod})
     
         self.db.insertar("""
             INSERT INTO SIPEFI.TD_REL_ASIG_EVALUACION (id_solicitud, id_estatus_solicitud, id_forma_eval, busuario)
-            SELECT id_solicitud, :est_destino, id_forma_eval, :busuario
+            SELECT id_solicitud, %(est_destino)s, id_forma_eval, %(busuario)s
             FROM SIPEFI.TD_REL_ASIG_EVALUACION
-            WHERE id_solicitud = :id_solicitud AND id_estatus_solicitud = :est_origen
+            WHERE id_solicitud = %(id_solicitud)s AND id_estatus_solicitud = %(est_origen)s
         """, {"id_solicitud": id_soli, "est_origen": est_origen, "est_destino": est_destino, "busuario": usuario_mod})
     
         self.db.insertar("""
             INSERT INTO SIPEFI.TD_REL_ASIG_ESTRAT_DID (id_solicitud, id_estatus_solicitud, id_estrategia_didact, busuario)
-            SELECT id_solicitud, :est_destino, id_estrategia_didact, :busuario
+            SELECT id_solicitud, %(est_destino)s, id_estrategia_didact, %(busuario)s
             FROM SIPEFI.TD_REL_ASIG_ESTRAT_DID
-            WHERE id_solicitud = :id_solicitud AND id_estatus_solicitud = :est_origen
+            WHERE id_solicitud = %(id_solicitud)s AND id_estatus_solicitud = %(est_origen)s
         """, {"id_solicitud": id_soli, "est_origen": est_origen, "est_destino": est_destino, "busuario": usuario_mod})
     
     def _renombrar_asignatura(self, nombre_actual, nombre_nuevo, id_usuario):
@@ -766,8 +766,8 @@ class Solicitud:
         duplicada = self.db.consulta("""
             SELECT COUNT(*)
               FROM SIPEFI.TD_ASIGNATURA
-             WHERE UPPER(asignatura) = UPPER(:nombre)
-               AND id_asignatura <> :id_asignatura
+             WHERE UPPER(asignatura) = UPPER(%(nombre)s)
+               AND id_asignatura <> %(id_asignatura)s
         """, {"nombre": nombre_nuevo, "id_asignatura": self.id_solicitud})[0][0]
         if duplicada > 0:
             raise SolicitudError(
@@ -777,13 +777,13 @@ class Solicitud:
 
         self.db.insertar("""
             UPDATE SIPEFI.TD_ASIGNATURA
-               SET asignatura = :nombre, busuario = :usuario, bfecha = SYSDATE
-             WHERE id_asignatura = :id_asignatura
+               SET asignatura = %(nombre)s, busuario = %(usuario)s, bfecha = sysdate()
+             WHERE id_asignatura = %(id_asignatura)s
         """, {"nombre": nombre_nuevo, "usuario": self.usuario, "id_asignatura": self.id_solicitud})
         self.db.insertar("""
             UPDATE SIPEFI.TD_SOLICITUD_TOMO_II
-               SET asignatura = :nombre
-             WHERE id_solicitud = :id_solicitud
+               SET asignatura = %(nombre)s
+             WHERE id_solicitud = %(id_solicitud)s
         """, {"nombre": nombre_nuevo, "id_solicitud": self.id_solicitud})
         logger.info(
             "Asignatura %s renombrada de '%s' a '%s' por %s.",
@@ -802,7 +802,7 @@ class Solicitud:
         row = self.db.consulta("""
             SELECT id_usuario_creacion, fecha_creacion, asignatura, id_perfil
             FROM SIPEFI.TD_SOLICITUD_TOMO_II
-            WHERE id_solicitud = :id_solicitud AND id_estatus_solicitud = :id_estatus
+            WHERE id_solicitud = %(id_solicitud)s AND id_estatus_solicitud = %(id_estatus)s
         """, {
             "id_solicitud": self.id_solicitud,
             "id_estatus": self.id_estatus
@@ -819,7 +819,7 @@ class Solicitud:
         for tabla in tablas:
             sql = f"""
                 DELETE FROM SIPEFI.{tabla}
-                WHERE id_solicitud = :id_solicitud AND id_estatus_solicitud = :id_estatus
+                WHERE id_solicitud = %(id_solicitud)s AND id_estatus_solicitud = %(id_estatus)s
             """
             params = {
                 "id_solicitud": id_soli,
@@ -838,7 +838,7 @@ class Solicitud:
                 INSERT INTO SIPEFI.TD_REL_VAL_PRACTICO (
                     id_solicitud, id_estatus_solicitud, id_valor_practico, busuario
                 ) VALUES (
-                    :id_solicitud, :id_estatus_solicitud, :id_valor_practico, :busuario
+                    %(id_solicitud)s, %(id_estatus_solicitud)s, %(id_valor_practico)s, %(busuario)s
                 )
             """, {
                 "id_solicitud": self.id_solicitud,
@@ -885,15 +885,15 @@ class Solicitud:
                                 id_caracter_asig,
                                 busuario
                             ) VALUES (
-                                :id_solicitud,
-                                :id_estatus_solicitud,
-                                :id_lic,
-                                :seriacion_ant,
-                                :seriacion_cons,
-                                :semestre,
-                                :id_area_conocimiento,
-                                :id_caracter_asig,
-                                :busuario
+                                %(id_solicitud)s,
+                                %(id_estatus_solicitud)s,
+                                %(id_lic)s,
+                                %(seriacion_ant)s,
+                                %(seriacion_cons)s,
+                                %(semestre)s,
+                                %(id_area_conocimiento)s,
+                                %(id_caracter_asig)s,
+                                %(busuario)s
                             )
                         """, {
                             "id_solicitud": self.id_solicitud,
@@ -914,8 +914,8 @@ class Solicitud:
                     id_solicitud, id_estatus_solicitud, num_tema,
                     tema, objetivo, horas_tema, busuario
                 ) VALUES (
-                    :id_solicitud, :id_estatus_solicitud, :num_tema,
-                    :tema, :objetivo, :horas_tema, :busuario
+                    %(id_solicitud)s, %(id_estatus_solicitud)s, %(num_tema)s,
+                    %(tema)s, %(objetivo)s, %(horas_tema)s, %(busuario)s
                 )
             """, {
                 "id_solicitud": self.id_solicitud,
@@ -939,8 +939,8 @@ class Solicitud:
                     id_solicitud, id_estatus_solicitud, num_tema,
                     num_contenido, contenido, busuario
                 ) VALUES (
-                    :id_solicitud, :id_estatus_solicitud, :num_tema,
-                    :num_contenido, :contenido, :busuario
+                    %(id_solicitud)s, %(id_estatus_solicitud)s, %(num_tema)s,
+                    %(num_contenido)s, %(contenido)s, %(busuario)s
                 )
             """, {
                 "id_solicitud": self.id_solicitud,
@@ -965,10 +965,10 @@ class Solicitud:
                     titulo, campo_1, campo_2, campo_3, campo_4,
                     temas_recomienda, busuario
                 ) VALUES (
-                    :id_solicitud, :id_estatus_solicitud, :id_bibliografia,
-                    :es_complementaria, :id_tipo_bibliografia, :autor, :publicacion,
-                    :titulo, :campo_1, :campo_2, :campo_3, :campo_4,
-                    :temas_recomienda, :busuario
+                    %(id_solicitud)s, %(id_estatus_solicitud)s, %(id_bibliografia)s,
+                    %(es_complementaria)s, %(id_tipo_bibliografia)s, %(autor)s, %(publicacion)s,
+                    %(titulo)s, %(campo_1)s, %(campo_2)s, %(campo_3)s, %(campo_4)s,
+                    %(temas_recomienda)s, %(busuario)s
                 )
             """, {
                 "id_solicitud": self.id_solicitud,
@@ -995,7 +995,7 @@ class Solicitud:
                     INSERT INTO SIPEFI.TD_REL_ASIG_EVALUACION (
                         id_solicitud, id_estatus_solicitud, id_forma_eval, busuario
                     ) VALUES (
-                        :id_solicitud, :id_estatus_solicitud, :id_forma_eval, :busuario
+                        %(id_solicitud)s, %(id_estatus_solicitud)s, %(id_forma_eval)s, %(busuario)s
                     )
                 """, {
                     "id_solicitud": self.id_solicitud,
@@ -1009,7 +1009,7 @@ class Solicitud:
                 INSERT INTO SIPEFI.TD_REL_ASIG_ESTRAT_DID (
                     id_solicitud, id_estatus_solicitud, id_estrategia_didact, busuario
                 ) VALUES (
-                    :id_solicitud, :id_estatus_solicitud, :id_estrategia_didact, :busuario
+                    %(id_solicitud)s, %(id_estatus_solicitud)s, %(id_estrategia_didact)s, %(busuario)s
                 )
             """, {
                 "id_solicitud": self.id_solicitud,
@@ -1032,8 +1032,8 @@ class Solicitud:
                 id_solicitud, id_estatus_origen, id_estatus_destino,
                 comentario, accion, bfecha, busuario
             ) VALUES (
-                :id_solicitud, :estatus_origen, :estatus_destino,
-                :comentario, :accion, SYSDATE, :busuario
+                %(id_solicitud)s, %(estatus_origen)s, %(estatus_destino)s,
+                %(comentario)s, %(accion)s, sysdate(), %(busuario)s
             )
         """, {
             "id_solicitud": self.id_solicitud,
@@ -1047,8 +1047,8 @@ class Solicitud:
     def _actualizar_token(self):
         self.db.insertar("""
             UPDATE PARAMETRO.TP_ACCESOS
-            SET estatus_acceso = 'E', fecha_acceso = SYSDATE
-            WHERE token = :token
+            SET estatus_acceso = 'E', fecha_acceso = sysdate()
+            WHERE token = %(token)s
         """, {
             "token": self.token
         })
@@ -1093,13 +1093,13 @@ class Solicitud:
                     u.usuario_sistema
                 FROM SIPEFI.TD_SOLICITUD_TOMO_II a
                 LEFT JOIN PARAMETRO.TP_USUARIO u ON a.ID_USUARIO_MOD = u.ID_USUARIO
-                WHERE a.id_solicitud = :id_solicitud AND a.id_estatus_solicitud = :id_estatus_solicitud
+                WHERE a.id_solicitud = %(id_solicitud)s AND a.id_estatus_solicitud = %(id_estatus_solicitud)s
             """, params)[0]
             
             valor_practico = self.db.consulta("""
                 SELECT id_valor_practico
                 FROM SIPEFI.TD_REL_VAL_PRACTICO
-                WHERE id_solicitud = :id_solicitud AND id_estatus_solicitud = :id_estatus_solicitud
+                WHERE id_solicitud = %(id_solicitud)s AND id_estatus_solicitud = %(id_estatus_solicitud)s
             """, params)
             valor_practico_list = [row[0] for row in valor_practico]
             
@@ -1113,8 +1113,8 @@ class Solicitud:
                     id_area_conocimiento,
                     id_caracter_asig
                 FROM SIPEFI.TD_REL_LIC_ASIGNATURA
-                WHERE id_solicitud = :id_solicitud
-                  AND id_estatus_solicitud = :id_estatus_solicitud
+                WHERE id_solicitud = %(id_solicitud)s
+                  AND id_estatus_solicitud = %(id_estatus_solicitud)s
                 ORDER BY id_licenciatura, id_area_conocimiento, id_caracter_asig,
                          semestre, seriacion_ant, seriacion_cons
             """, params)
@@ -1154,14 +1154,14 @@ class Solicitud:
             temario = self.db.consulta("""
                 SELECT num_tema, tema, horas_tema, objetivo
                 FROM SIPEFI.TD_TEMARIO_ASIGNATURA
-                WHERE id_solicitud = :id_solicitud AND id_estatus_solicitud = :id_estatus_solicitud
+                WHERE id_solicitud = %(id_solicitud)s AND id_estatus_solicitud = %(id_estatus_solicitud)s
                 ORDER BY num_tema
             """, params)
         
             contenido = self.db.consulta("""
                 SELECT num_tema, num_tema||'.'||num_contenido, contenido
                 FROM SIPEFI.TD_CONTENIDO_TEMATICO
-                WHERE id_solicitud = :id_solicitud AND id_estatus_solicitud = :id_estatus_solicitud
+                WHERE id_solicitud = %(id_solicitud)s AND id_estatus_solicitud = %(id_estatus_solicitud)s
                 ORDER BY num_tema, num_contenido
             """, params)
         
@@ -1169,7 +1169,7 @@ class Solicitud:
                 SELECT id_bibliografia, es_complementaria, id_tipo_bibliografia, autor,
                        publicacion, titulo, campo_1, campo_2, campo_3, campo_4, temas_recomienda
                 FROM SIPEFI.TD_BIBLIOGRAFIA
-                WHERE id_solicitud = :id_solicitud AND id_estatus_solicitud = :id_estatus_solicitud
+                WHERE id_solicitud = %(id_solicitud)s AND id_estatus_solicitud = %(id_estatus_solicitud)s
                 ORDER BY id_bibliografia
             """, params)
         
@@ -1178,8 +1178,8 @@ class Solicitud:
                 FROM SIPEFI.TD_REL_ASIG_EVALUACION a
                 INNER JOIN CATALOGO.TC_FORMAS_EVALUACION b
                     ON a.id_forma_eval = b.id_forma_eval
-                WHERE a.id_solicitud = :id_solicitud
-                AND a.id_estatus_solicitud = :id_estatus_solicitud
+                WHERE a.id_solicitud = %(id_solicitud)s
+                AND a.id_estatus_solicitud = %(id_estatus_solicitud)s
                 ORDER BY a.id_forma_eval
             """, params)
             eval_diagnostica = []
@@ -1198,7 +1198,7 @@ class Solicitud:
             estrategias_did = self.db.consulta("""
                 SELECT id_estrategia_didact
                 FROM SIPEFI.TD_REL_ASIG_ESTRAT_DID
-                WHERE id_solicitud = :id_solicitud AND id_estatus_solicitud = :id_estatus_solicitud
+                WHERE id_solicitud = %(id_solicitud)s AND id_estatus_solicitud = %(id_estatus_solicitud)s
                 ORDER BY id_estrategia_didact
             """, params)
             
@@ -1214,7 +1214,7 @@ class Solicitud:
                             ORDER BY h.bfecha DESC
                         ) AS rn
                     FROM SIPEFI.TD_HISTORIA_SOLICITUD h
-                    WHERE h.id_solicitud = :id_solicitud AND LENGTH(h.comentario) > 0
+                    WHERE h.id_solicitud = %(id_solicitud)s AND LENGTH(h.comentario) > 0
                 )
                 WHERE rn = 1
                 ORDER BY fecha DESC
@@ -1326,7 +1326,7 @@ class Solicitud:
             total_refs = self.db.consulta("""
                 SELECT COUNT(*)
                 FROM SIPEFI.TD_REL_LIC_ASIGNATURA
-                WHERE seriacion_ant = :id_asig OR seriacion_cons = :id_asig
+                WHERE seriacion_ant = %(id_asig)s OR seriacion_cons = %(id_asig)s
             """, {"id_asig": self.id_solicitud})[0][0]
     
             if total_refs > 0:
@@ -1349,10 +1349,10 @@ class Solicitud:
             self.db.insertar("""
                 UPDATE SIPEFI.TD_SOLICITUD_TOMO_II
                    SET historica = 1,
-                       fecha_modificacion = SYSDATE,
-                       id_usuario_mod = :id_usuario_mod
-                 WHERE id_solicitud = :id_solicitud
-                   AND id_estatus_solicitud = :id_estatus
+                       fecha_modificacion = sysdate(),
+                       id_usuario_mod = %(id_usuario_mod)s
+                 WHERE id_solicitud = %(id_solicitud)s
+                   AND id_estatus_solicitud = %(id_estatus)s
                    AND historica = 0
             """, {
                 "id_usuario_mod": id_usuario_mod,
@@ -1369,8 +1369,8 @@ class Solicitud:
             # 4) Ajustar id_perfil en la versión cancelada al rol que ejecuta
             self.db.insertar("""
                 UPDATE SIPEFI.TD_SOLICITUD_TOMO_II
-                   SET id_perfil = :rol
-                 WHERE id_solicitud = :id_solicitud
+                   SET id_perfil = %(rol)s
+                 WHERE id_solicitud = %(id_solicitud)s
                    AND id_estatus_solicitud = 0
             """, {
                 "rol": rol,
@@ -1384,7 +1384,7 @@ class Solicitud:
             # 6) Eliminar la asignatura del catálogo de asignatura
             self.db.insertar("""
                 DELETE FROM SIPEFI.TD_ASIGNATURA
-                WHERE id_asignatura = :id_asig
+                WHERE id_asignatura = %(id_asig)s
             """, {"id_asig": self.id_solicitud})
             
             return {"idS": self.id_solicitud, "idES": 0, "nomES": "Cancelada"}

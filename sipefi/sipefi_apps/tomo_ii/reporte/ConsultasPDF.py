@@ -51,7 +51,7 @@ class ConsultasPDF():
             cursor.execute("""
                 SELECT ID_ESTATUS_SOLICITUD
                   FROM SIPEFI.TD_SOLICITUD_TOMO_II
-                 WHERE ID_SOLICITUD = :id_asignatura
+                 WHERE ID_SOLICITUD = %(id_asignatura)s
                    AND HISTORICA = 0
             """, {"id_asignatura": int(id_asignatura)})
             rows = cursor.fetchall()
