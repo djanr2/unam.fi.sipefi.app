@@ -29,4 +29,4 @@ class ConexionBD(object):
         return cursor
     
     def conexion(self):
-        return connections['default']
+        return connections['default']
