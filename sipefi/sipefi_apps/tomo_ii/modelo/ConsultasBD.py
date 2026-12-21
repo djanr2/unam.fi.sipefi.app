@@ -203,10 +203,9 @@ class ConsultasBD():
                         TO_CHAR(g.fecha_mod,'dd/mm/yy'),
                         '<select class="accionSolicitud" id="numS'||g.id_solicitud||'"></select>',
                         (
-                            SELECT LISTAGG(
+                            SELECT string_agg(
                                        g.id_solicitud||'-'||a.id_estatus_solicitud||'||'||b.desc_estatus,
-                                       '#@@#'
-                                   ) WITHIN GROUP (ORDER BY a.id_estatus_solicitud) AS estatus
+                                       '#@@#' ORDER BY a.id_estatus_solicitud) AS estatus
                               FROM TD_SOLICITUD_TOMO_II a
                               INNER JOIN CATALOGO.TC_ESTATUS_SOLICITUD b
                                 ON a.id_estatus_solicitud = b.id_estatus_solicitud
@@ -566,7 +565,7 @@ class ConsultasBD():
                         ON a.id_usuario = b.id_usuario
                      WHERE a.ESTATUS_ACCESO = 'E'
                        AND a.token = %(token)s
-                       AND ((sysdate() - a.FECHA_ACCESO) * 24 * 60 * 60)
+                       AND EXTRACT(EPOCH FROM (sysdate() - a.FECHA_ACCESO))
                            <= (SELECT valor
                                  FROM PARAMETRO.TP_PARAMETRO
                                 WHERE parametro = 'DURACION_TOKEN')

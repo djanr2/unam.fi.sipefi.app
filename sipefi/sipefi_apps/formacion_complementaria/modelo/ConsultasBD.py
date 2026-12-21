@@ -163,14 +163,13 @@ class ConsultasBD:
                        fc.clave_asignatura,
                        sub.subprograma,
                        COALESCE(
-                           (SELECT LISTAGG(
+                           (SELECT string_agg(
                                        CASE
                                            WHEN rm.orden_modalidad = 1 THEN mf.modalidad
                                            WHEN rm.orden_modalidad = 3 THEN ' o ' || LOWER(SUBSTR(mf.modalidad, 1, 1)) || SUBSTR(mf.modalidad, 2)
                                            WHEN rm3.id_formacion IS NOT NULL THEN ', ' || LOWER(SUBSTR(mf.modalidad, 1, 1)) || SUBSTR(mf.modalidad, 2)
                                            ELSE ' y ' || LOWER(SUBSTR(mf.modalidad, 1, 1)) || SUBSTR(mf.modalidad, 2)
-                                       END, ''
-                                   ) WITHIN GROUP (ORDER BY rm.orden_modalidad)
+                                       END, '' ORDER BY rm.orden_modalidad)
                               FROM SIPEFI.TD_REL_FC_MODALIDAD rm
                               JOIN CATALOGO.TC_MODALIDAD_FC mf
                                 ON mf.id_modalidad_fc = rm.id_modalidad_fc

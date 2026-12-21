@@ -26,7 +26,6 @@ class ConexionBD(object):
             :return: Regresa cursor a la base de datos de riesgos de credito.
         """
         cursor = connections['default'].cursor()
-        cursor.execute("alter session set nls_date_format = 'dd-mm-yy'")
         return cursor
     
     def conexion(self):

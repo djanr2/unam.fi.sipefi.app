@@ -491,13 +491,11 @@ class FormacionComplementariaService:
             self._validar_completada(datos, temas, bibliografias, estrategias, id_usuario)
             datos["fecha_completada"] = "__SYSDATE__"
 
-        # El repositorio usa un bind para fecha_completada. Para completada obtenemos SYSDATE
-        # con una expresión controlada reemplazando el marcador por una fecha consultada por Oracle.
+        # El repositorio usa un bind para fecha_completada. En PostgreSQL la columna es
+        # timestamp sin zona: se envía la hora local de México (naive), la misma que devuelve sysdate().
         if datos["fecha_completada"] == "__SYSDATE__":
-            # Django/oracledb acepta datetime; se usa la hora del servidor de aplicación únicamente
-            # para el bind. FECHA_MODIFICACION y BFECHA continúan usando SYSDATE Oracle.
             from django.utils import timezone
-            datos["fecha_completada"] = timezone.now()
+            datos["fecha_completada"] = timezone.localtime().replace(tzinfo=None)
 
         try:
             if existente is None:

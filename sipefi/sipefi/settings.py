@@ -30,7 +30,7 @@ SECRET_KEY = os.getenv('SIPEFI_SECRET_KEY', 'django-insecure-5x9#a*z8a4!v-0r0i(1
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('SIPEFI_DEBUG', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'tomo2pe', '192.168.10.5', '132.248.54.199', 'www.sipefi.unam.mx']
+ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'tomo2pe', '192.168.10.5', '132.248.54.199', '172.16.45.223', 'www.sipefi.unam.mx']
 
 # Orígenes confiables para CSRF
 CSRF_TRUSTED_ORIGINS = [
@@ -103,8 +103,10 @@ service = desencripta(dataDB[1], key)
 
 DATABASES = {
     'default': {
-    'ENGINE':   'django.db.backends.oracle',
-    'NAME':     f"{host}:{port}/{service}",
+    'ENGINE':   'django.db.backends.postgresql',
+    'NAME':     service,
+    'HOST':     host,
+    'PORT':     port,
     'USER':     desencripta(dataDB[4],key),
     'PASSWORD': desencripta(dataDB[5],key),
     'CONN_MAX_AGE': 1800,  # 30 minutos despues de conexion inactiva
