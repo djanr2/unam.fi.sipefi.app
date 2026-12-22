@@ -285,7 +285,7 @@ class ConsultasBD:
     def asignatura_apoyo_activa(self, id_solicitud, id_usuario, for_update=False):
         cursor = self._cursor()
         try:
-            bloqueo = " FOR UPDATE OF s.id_solicitud" if for_update else ""
+            bloqueo = " FOR UPDATE OF s" if for_update else ""
             cursor.execute(
                 f"""
                 SELECT s.id_solicitud, s.id_estatus_solicitud, s.asignatura,
