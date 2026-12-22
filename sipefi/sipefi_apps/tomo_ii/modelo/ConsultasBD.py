@@ -566,7 +566,7 @@ class ConsultasBD():
                      WHERE a.ESTATUS_ACCESO = 'E'
                        AND a.token = %(token)s
                        AND EXTRACT(EPOCH FROM (sysdate() - a.FECHA_ACCESO))
-                           <= (SELECT valor
+                           <= (SELECT CAST(valor AS numeric)
                                  FROM PARAMETRO.TP_PARAMETRO
                                 WHERE parametro = 'DURACION_TOKEN')
                 """, {"token": token})
