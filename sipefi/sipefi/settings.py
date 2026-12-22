@@ -103,7 +103,7 @@ service = desencripta(dataDB[1], key)
 
 DATABASES = {
     'default': {
-    'ENGINE':   'django.db.backends.postgresql',
+    'ENGINE':   'sipefi.db_backend',   # PostgreSQL + compatibilidad con Oracle ('' -> NULL)
     'NAME':     service,
     'HOST':     host,
     'PORT':     port,
